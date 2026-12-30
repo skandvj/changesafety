@@ -20,6 +20,9 @@ body:
         - Remote workers
         - Redis delivery
         - FailSpec
+        - Dashboard
+        - Observability
+        - Recorded usage
         - Installation
         - Documentation
         - Other

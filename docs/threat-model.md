@@ -40,11 +40,23 @@ not a sandbox. The boundary is the decision to trust a commit.
 | Checkout filters and hooks | Blobs written directly; symlinks refused |
 | Hung or runaway tests | Timeout, process-group kill, output cap |
 | Tampered stored plan | Digest verified |
+| Installed copy tested in place of the commit | Source roots first on the import path; outside copies block success |
 
 Residual: executed tests can reach the network, read and write the user's
 files including the approval file, forge their own results, and escape the
-process group. `protected_ref` is only as trustworthy as the local refs. The
+process group. Child processes that tests start can still import an installed
+copy. `protected_ref` is only as trustworthy as the local refs. The
 CI workflow pins actions to commit SHAs and uses no secrets.
+
+## Recorded usage
+
+The recorder runs inside the pytest process, so tests can alter or suppress
+what it records. Recordings are capped at 50 MB, checked for shape, and
+verified against their digest before reuse. The static fallback only parses
+source. A forged recording can change the advisory prediction and nothing
+else. The digest detects accidental damage. Anyone who can write to the state
+directory can replace both the recording and its digest. Recording adds overhead that can cause a
+timeout.
 
 ## Coordinator
 
@@ -76,7 +88,8 @@ backing evidence are kept forever.
 ## Redis
 
 Only the coordinator connects to Redis. Stream entries carry identifiers and
-optional trace context. They grant nothing, so forged entries can waste work but cannot create a lease.
+optional trace context. They grant nothing, so forged entries can waste work
+but cannot create a lease.
 Use a private network or `rediss://` with authentication. The URL is read from
 the environment and is not logged.
 
@@ -101,7 +114,9 @@ sends its token over plain HTTP only to localhost and follows no redirects.
 ## Dashboard
 
 The dashboard server holds the API token and sends only GET requests to the
-coordinator. It listens on localhost and has no login, so any local user or
-program that can reach its port can read runs and artifacts. Pages escape
-repository text, cannot be framed, and download artifacts instead of showing
-them. The npm dependency tree is locked in `dashboard/package-lock.json`.
+coordinator, sends the token over plain HTTP only to localhost, follows no
+redirects, and limits how long each request waits. It listens on localhost
+and has no login, so any local user or program that can reach its port can
+read runs and artifacts. Pages escape repository text, cannot be framed, and
+download artifacts instead of showing them. The npm dependency tree is locked
+in `dashboard/package-lock.json`.

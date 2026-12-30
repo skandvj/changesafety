@@ -10,8 +10,9 @@ generated from `worker.proto`.
 ## Python packages
 
 pip installs these packages from PyPI. This repository does not bundle them.
-Licenses are taken from package metadata. On 2026-12-29 PyPI listed no known
-vulnerabilities for these versions.
+Licenses are taken from package metadata. On 2026-12-30 PyPI listed no known
+vulnerabilities for these versions. `python scripts/audit_deps.py` repeats
+that check, and CI runs it on every push and pull request.
 
 The core install needs only PyYAML and pytest. psycopg and psycopg-pool
 (LGPL-3.0) are used only by the optional `server` extra. The OpenTelemetry
@@ -75,10 +76,11 @@ SDK and OTLP exporter are used only by the optional `telemetry` extra.
 
 The optional dashboard installs npm packages from
 `dashboard/package-lock.json`. They are not part of the Python package. On
-2026-12-29 the lock file held 92 packages: 42 Apache-2.0, 35 MIT, 10
-LGPL-3.0-or-later, 2 ISC, 1 BSD-3-Clause, 1 0BSD, and 1 CC-BY-4.0. The LGPL
-packages are prebuilt `libvips` binaries used by Next.js for images, and they
-are installed only for the matching platform. `npm audit` reported no known
+2026-12-30 the lock file held 92 packages: 38 Apache-2.0, 35 MIT, 10
+LGPL-3.0-or-later, 3 Apache-2.0 AND LGPL-3.0-or-later, 1 Apache-2.0 AND
+LGPL-3.0-or-later AND MIT, 2 ISC, 1 BSD-3-Clause, 1 0BSD, and 1 CC-BY-4.0.
+The packages with LGPL terms are prebuilt image libraries used by Next.js,
+and they are installed only for the matching platform. `npm audit` reported no known
 vulnerabilities.
 
 ## External tools

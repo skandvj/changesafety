@@ -143,6 +143,8 @@ Python 3.13 and Git were already installed.
 | pip cache warm | 8.8 s | 1.9 s | 10.8 s |
 | `PIP_NO_CACHE_DIR=1` | 18.6 s | 1.9 s | 20.5 s |
 
-Both runs ended with PASS. One machine and one network. Installing Python or
-Git is not included.
+Both runs ended with PASS. Each is a single trial on one machine and one
+network. The install time covers `requirements-dev.lock`, the same set the
+README installs, which includes the server, telemetry, and development tools.
+Cloning the repository and installing Python or Git are not included.
 

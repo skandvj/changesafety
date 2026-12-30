@@ -2,7 +2,7 @@
 
 Usage: python examples/dashboard_demo.py
 
-Needs `npm install && npm run build` in dashboard/ first. Press Ctrl-C to stop.
+Needs `npm ci && npm run build` in dashboard/ first. Press Ctrl-C to stop.
 The API token stays in the dashboard server and is never shown in the browser.
 """
 
@@ -34,7 +34,7 @@ def free_port():
 
 def main():
     if not (DASH / ".next").exists():
-        sys.exit("run `npm install && npm run build` in dashboard/ first")
+        sys.exit("run `npm ci && npm run build` in dashboard/ first")
     with tempfile.TemporaryDirectory() as tmp, dev_cluster() as dsn:
         tmp = Path(tmp)
         repo, approval = tmp / "repo", tmp / "approval.yaml"

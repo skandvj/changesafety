@@ -54,6 +54,7 @@ message TaskSpec {
   int32 timeout_seconds = 5;
   map<string, string> environment = 6;
   repeated string allowed_skips = 7;
+  repeated string source_roots = 8;  // checkout directories that supply the code under test
 }
 
 message Assignment {

@@ -10,7 +10,7 @@ keys or entries, YAML anchors, aliases, and tags are rejected.
 | Field | Required | Meaning |
 |---|---|---|
 | `version` | yes | `1` or `2` |
-| `python_roots` | v1 | Non-overlapping source directories; `.` is the repository root |
+| `python_roots` | v1 | Non-overlapping source directories; `.` is the repository root. pytest imports from them first |
 | `components.<id>.paths`, `.checks` | yes | Owned paths and mapped check IDs. Either list may be empty |
 | `checks.<id>` | yes | `executor`, `args`, `inputs`, `timeout_seconds`, `required`; optional `depends_on`, `label` |
 | `external_imports` | no | Third-party import names or dotted prefixes |

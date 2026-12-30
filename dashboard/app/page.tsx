@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ApiError, getJson, type RunRow } from "../lib/api";
-import { shortRun, when } from "../lib/format";
+import { runPill, shortRun, when } from "../lib/format";
 
 export default async function Runs() {
   let runs: RunRow[];
@@ -22,7 +22,7 @@ export default async function Runs() {
             {runs.map((r) => (
               <li key={r.run_id}>
                 <Link href={`/runs/${r.run_id}`} className="row">
-                  <span className={`pill ${r.verdict ?? "pending"}`}>{r.verdict ?? "Running"}</span>
+                  <span className={`pill ${runPill(r.verdict, r.state).tone}`}>{runPill(r.verdict, r.state).text}</span>
                   <span className="mono">{shortRun(r.run_id)}</span>
                   <span className="when">{when(r.started_at)}</span>
                   <span className="chev" aria-hidden="true">

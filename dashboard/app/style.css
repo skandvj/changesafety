@@ -107,6 +107,7 @@ p { margin: 0 0 8px; }
 .pill.FAIL, .pill.FAILED, .pill.TEST_FAILED, .pill.failed { background: var(--red-bg); color: var(--red); }
 .pill.INCONCLUSIVE, .pill.pending, .pill.RETRY_WAIT, .pill.skipped { background: var(--orange-bg); color: var(--orange); }
 .pill.ERROR, .pill.INFRA_FAILED, .pill.TIMED_OUT, .pill.EXPIRED, .pill.error { background: var(--purple-bg); color: var(--purple); }
+.pill.INFO { color: var(--accent); background: rgba(0, 113, 227, 0.1); }
 .pill.RUNNING, .pill.LEASED, .pill.READY { background: rgba(0, 113, 227, 0.12); color: var(--accent); }
 
 .run-list { list-style: none; margin: 0; padding: 0; }
@@ -136,6 +137,10 @@ p { margin: 0 0 8px; }
 }
 .steps li + li::before { content: "→"; color: var(--muted); flex: none; }
 .chip { background: var(--gray-bg); border-radius: 8px; padding: 3px 9px; color: var(--text); white-space: nowrap; }
+.why { margin-top: 10px; font-size: 13px; }
+.why summary { cursor: pointer; color: var(--accent); width: fit-content; }
+.why ul { list-style: none; margin: 8px 0 0; padding: 10px 12px; background: var(--gray-bg); border-radius: 10px; }
+.why li { padding: 2px 0; overflow-wrap: anywhere; }
 
 .timeline { display: grid; gap: 12px; }
 .tl-row { display: grid; grid-template-columns: 160px 1fr 168px; gap: 14px; align-items: center; font-size: 13px; }

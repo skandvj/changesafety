@@ -14,6 +14,7 @@ from changesafety.analysis.pipeline import Analysis
 from changesafety.errors import ChangeSafetyError, InputError
 from changesafety.evidence.canonical import digest, to_jsonable
 from changesafety.evidence.junit import to_junit
+from changesafety.executors import usage
 from changesafety.executors.checkout import load_tree, materialize
 from changesafety.executors.contract import (
     CaseResult,
@@ -109,11 +110,12 @@ def not_runnable(t: Mapping[str, Any]) -> ExecutionResult | None:
 
 def execute_task(
     t: Mapping[str, Any], executors: Mapping[str, TestExecutor], tree: Mapping[str, TreeEntry],
-    blobs: Mapping[str, bytes], out: Path,
+    blobs: Mapping[str, bytes], out: Path, record_usage: bool = False,
 ) -> ExecutionResult:  # fmt: skip
     out.mkdir(parents=True)
     spec = TaskSpec(t["id"], t["executor"], t["executor_version"], tuple(t["args"]),
-                    t["timeout_seconds"], t["environment"], tuple(t["allowed_skips"]))  # fmt: skip
+                    t["timeout_seconds"], t["environment"], tuple(t["allowed_skips"]),
+                    tuple(t.get("source_roots", ())), record_usage)  # fmt: skip
     with tempfile.TemporaryDirectory(prefix="cs-work-", ignore_cleanup_errors=True) as tmp:
         work = Path(tmp).resolve()
         try:
@@ -190,15 +192,20 @@ def summarize(
 def verify(
     repo_path: Path, plan_id: str, approval: Approval | None, store: LocalStore,
     executors: Mapping[str, TestExecutor], *, trust_head: str | None = None,
+    record_usage: bool = False,
 ) -> dict[str, Any]:  # fmt: skip
     run_id = f"run-{uuid.uuid4().hex}"
     if not tel.observing():
-        return _verify(run_id, repo_path, plan_id, approval, store, executors, trust_head)
+        return _verify(
+            run_id, repo_path, plan_id, approval, store, executors, trust_head, record_usage
+        )
     ctx, t0 = tel.run_context(run_id), time.monotonic()
     error, verdict = "", ""
     try:
         with tel.adopt(ctx, run_id=run_id):
-            run = _verify(run_id, repo_path, plan_id, approval, store, executors, trust_head)
+            run = _verify(
+                run_id, repo_path, plan_id, approval, store, executors, trust_head, record_usage
+            )
             verdict = run["verdict"]
             tel.event("run_finished", verdict=verdict)
     except Exception as exc:
@@ -222,9 +229,12 @@ def verify(
 
 def _verify(
     run_id: str, repo_path: Path, plan_id: str, approval: Approval | None, store: LocalStore,
-    executors: Mapping[str, TestExecutor], trust_head: str | None,
+    executors: Mapping[str, TestExecutor], trust_head: str | None, record_usage: bool,
 ) -> dict[str, Any]:  # fmt: skip
     plan, analysis = revalidate(repo_path, store.get_plan(plan_id), approval, executors)
+    suite = next((t for t in plan["tasks"] if t["role"] == "full_suite"), None)
+    if record_usage and (plan["mode"] != "shadow" or suite is None):
+        raise InputError("recording usage needs shadow mode and a full suite")
 
     head = plan["inputs"]["head"]
     repo = GitRepo(repo_path)
@@ -267,7 +277,14 @@ def _verify(
             attempted = True
             with tel.span("attempt", run_id=run_id, task_id=t["id"], attempt=1,
                           executor=t["executor"]) as sp:  # fmt: skip
-                res = execute_task(t, executors, analysis.head.tree, blobs, run_dir / rel)
+                res = execute_task(
+                    t,
+                    executors,
+                    analysis.head.tree,
+                    blobs,
+                    run_dir / rel,
+                    record_usage and t is suite,
+                )
                 sp.set(outcome=str(res.outcome))
                 if res.outcome in (Outcome.INFRA_FAILED, Outcome.TIMED_OUT):
                     sp.fail(str(res.outcome))
@@ -278,6 +295,15 @@ def _verify(
 
     run.update(summarize(plan, results, run["tasks"]), finished_at=now(),
                duration_ms=round((time.monotonic() - t0) * 1000))  # fmt: skip
+    if record_usage and suite is not None and approval is not None:
+        rec = next(r for r in run["tasks"] if r["task_id"] == suite["id"])
+        try:
+            run["usage"] = usage.report(store, repo, analysis, approval, suite, rec,
+                                        results[suite["id"]], run_id,
+                                        plan["inputs"]["manifest_path"])  # fmt: skip
+        except Exception as exc:  # advisory output must never fail a run
+            run["usage"] = {"advisory": True, "recorded": False, "status": "unavailable",
+                            "detail": f"{type(exc).__name__}: {exc}"[:300]}  # fmt: skip
     write_atomic(run_dir / "junit.xml", to_junit(run))
     store.put_run(run)
     return run

@@ -1,6 +1,8 @@
 # ChangeSafety
 
 [![CI](https://github.com/skandvj/changesafety/actions/workflows/changesafety-shadow.yml/badge.svg)](https://github.com/skandvj/changesafety/actions/workflows/changesafety-shadow.yml)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![Python 3.13](https://img.shields.io/badge/python-3.13-blue.svg)](https://www.python.org/)
 
 ChangeSafety explains what a change between two Git commits may affect, plans
 the checks that should run, and runs approved checks in a clean copy of the
@@ -18,6 +20,15 @@ head commit.
   how the service responds.
 
 This is early software (0.x). Formats and commands may change between versions.
+
+## Contents
+
+[Setup](#setup) · [Quick start](#quick-start) · [How it works](#how-it-works) ·
+[Commands](#commands) · [Durable mode](#durable-mode) ·
+[Remote workers](#remote-workers) · [Resilience checks](#resilience-checks) ·
+[Observability and CI](#observability-and-ci) · [Dashboard](#dashboard) ·
+[Recorded usage](#recorded-usage-experimental) · [Limitations](#limitations) ·
+[Documentation](#documentation) · [Contributing](#contributing)
 
 ## Setup
 
@@ -41,13 +52,13 @@ python examples/quickstart.py
 
 This creates a throwaway repository, analyzes one change, writes an approval
 file, plans, runs the checks, and prints the verdict. It takes a few seconds.
-On a fresh machine with Python 3.13 and Git already installed, a clean install
-plus this first run took 21 seconds ([measurement](benchmarks/results/clean-room.txt)).
+In one trial on an Apple M3 Pro with Python 3.13 and Git already installed, a
+clean install plus this first run took 21 seconds ([measurement](benchmarks/results/clean-room.txt)).
 
 For CI-style output:
 
 ```sh
-python examples/shadow_ci.py /tmp/cs-evidence          # PASS
+python examples/shadow_ci.py /tmp/cs-evidence               # PASS
 python examples/shadow_ci.py /tmp/cs-evidence-bad --break   # FAIL
 ```
 
@@ -73,6 +84,28 @@ revisions being compared. The [reference](docs/reference.md) lists every field.
 
 **Tests run with your user's privileges. Only verify code you trust.**
 
+## How it works
+
+```mermaid
+flowchart LR
+  G[Two commits] --> A[Analyze impact]
+  A --> P[Plan checks]
+  O[Approval file] --> P
+  P --> V[Run approved checks]
+  V --> R[Verdict and evidence]
+```
+
+1. `analyze` compares two commits and follows imports and declared
+   dependencies to find what may be affected.
+2. `plan` turns that into a list of checks, limited to what an approval file
+   kept outside the repository allows.
+3. `verify` runs the checks in a clean copy of the head commit and stores the
+   evidence.
+
+By default ChangeSafety runs in shadow mode: it also runs the full suite and
+reports any failure the selection missed. The [architecture guide](docs/architecture.md)
+has the details.
+
 ## Commands
 
 | Command | Purpose |
@@ -80,7 +113,7 @@ revisions being compared. The [reference](docs/reference.md) lists every field.
 | `analyze` | Impact facts. Options: `--compare merge-base`, `--manifest`, `--format json`, `--include-graph` |
 | `approval-template` | Draft approval policy |
 | `plan` | Dry-run plan, stored for later |
-| `verify --local` | Execute a plan |
+| `verify --local` | Execute a plan. `--record-usage` adds an experimental prediction |
 | `report` | Show a stored run |
 | `summary` | Progress, timing, and retries of a run |
 | `migrate`, `serve`, `worker` | Durable mode |
@@ -183,45 +216,65 @@ python examples/dashboard_demo.py
 
 See the [dashboard guide](docs/dashboard.md).
 
+## Recorded usage (experimental)
+
+`verify --record-usage` records which files each test file uses. On later
+runs it reports which test files that recording would have selected and
+whether it would have missed a failure. The prediction is advisory, and the
+full suite still runs.
+
+```sh
+python examples/usage_demo.py
+```
+
+See the [recorded usage guide](docs/usage-recording.md).
+
 ## Limitations
 
 - Python is the only language analyzed, and pytest is the only test runner.
   Dependencies involving other files must be declared.
-- Only static imports and declared dependencies are seen. An undeclared
+- Plans use only static imports and declared dependencies. An undeclared
   runtime dependency can be missed.
 - Execution is not a sandbox. Tests share ChangeSafety's Python environment.
+- Only the pytest process itself is guaranteed to import the checked commit.
+  Child processes started by tests can load an installed copy.
 - Repositories containing symlinks or submodules cannot be executed.
 - Each coordinator serves one repository. The HTTP API uses one shared token
   and listens only on localhost.
 - Remote workers are trusted and have been tested only on a single machine.
 - Resilience checks support one built-in fixture with a fixed interface.
-- Stored runs and telemetry files are not cleaned up automatically.
+- Stored runs, usage recordings, and telemetry files are not cleaned up
+  automatically.
 - The dashboard has no login and must stay on localhost.
 
 The [threat model](docs/threat-model.md) and [ADRs](docs/adr/) have details.
 
 ## Documentation
 
-[Architecture](docs/architecture.md) ·
-[Graph semantics](docs/graph-semantics.md) · [Reference](docs/reference.md) ·
-[Contracts](docs/contracts.md) · [Invariants](docs/invariants.md) ·
-[Observability](docs/observability.md) · [Dashboard](docs/dashboard.md) ·
-[Alternatives](docs/alternatives.md) ·
-[Threat model](docs/threat-model.md) · [Benchmarks](docs/benchmark-method.md) ·
-[ADRs](docs/adr/) · [Dependencies](docs/dependencies.md) · [Changelog](CHANGELOG.md)
+| Topic | Pages |
+|---|---|
+| Using ChangeSafety | [Reference](docs/reference.md), [Contracts](docs/contracts.md), [Observability](docs/observability.md), [Dashboard](docs/dashboard.md), [Recorded usage](docs/usage-recording.md) |
+| Design | [Architecture](docs/architecture.md), [Graph semantics](docs/graph-semantics.md), [Invariants](docs/invariants.md), [Decision records](docs/adr/) |
+| Security | [Threat model](docs/threat-model.md), [Security policy](SECURITY.md), [Dependencies](docs/dependencies.md) |
+| Evaluation | [Benchmarks](docs/benchmark-method.md), [Alternatives](docs/alternatives.md) |
+| History | [Changelog](CHANGELOG.md) |
 
-## Development
+The [documentation index](docs/README.md) describes each page.
+
+## Contributing
+
+Bug reports and pull requests are welcome. Read
+[CONTRIBUTING.md](CONTRIBUTING.md) first. To check a change:
 
 ```sh
-pytest
 ruff check && ruff format --check
 mypy
-python -m benchmarks.run
+pytest
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) to propose a change and
-[SECURITY.md](SECURITY.md) to report a vulnerability. Everyone taking part is
-expected to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
+Everyone taking part is expected to follow the
+[Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## License
 

@@ -68,6 +68,22 @@ def _qualify(rel: str) -> tuple[str, bool] | None:
     return ".".join(parts), is_pkg
 
 
+def module_names(roots: Iterable[str], paths: Iterable[str]) -> tuple[set[str], set[str]]:
+    """Names that `paths` define under `roots`: file-backed modules, then namespaces."""
+    roots = tuple(roots)
+    files: set[str] = set()
+    parents: set[str] = set()
+    for path in paths:
+        if not path.endswith(".py"):
+            continue
+        for root in roots:
+            rel = under(root, path)
+            if rel is not None and (q := _qualify(rel)) is not None:
+                files.add(q[0])
+                parents.update(_prefixes(q[0])[:-1])
+    return files, parents - files
+
+
 def _build_table(
     located: Iterable[tuple[str, str, str, bool]], gaps: set[Gap]
 ) -> dict[str, _Entry]:

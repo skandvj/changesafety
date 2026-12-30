@@ -34,3 +34,7 @@
 17. Each repetition uses a new fixture, and failed cleanup blocks new ones.
 18. Enabling telemetry, or a failing telemetry backend, cannot change a verdict.
 19. The dashboard only reads. It shows stored verdicts and never computes one.
+20. A pytest task cannot succeed if its process loaded a module defined under
+    the source roots from outside the checkout.
+21. Recorded usage is advisory. Its predictions and its internal errors cannot
+    change a plan, the checks that run, or a verdict.

@@ -28,6 +28,7 @@ Each edge has `relation`, `kind` (adapter detail), `line` (0 if none),
 `statement`, `context`, `resolution`, and `analyzer`.
 `resolution` is `static` or `declared` today. `inferred`, `observed`, and
 `unresolved` are reserved. Unresolved relationships are reported as gaps.
+[Recorded usage](usage-recording.md) is kept outside this graph.
 
 ## Propagation
 

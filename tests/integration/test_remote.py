@@ -53,6 +53,7 @@ class Exec(FakeExecutor):
 
     def execute(self, spec, workdir, outdir):
         assert (workdir / "changesafety.yaml").exists()
+        assert spec.source_roots == ("src",)
         with self.lock:
             self.running += 1
             self.peak = max(self.peak, self.running)

@@ -29,6 +29,8 @@ class TaskSpec:
     timeout_seconds: int
     environment: Mapping[str, str]
     allowed_skips: tuple[str, ...] = ()
+    source_roots: tuple[str, ...] = ()  # checkout directories that must supply the code under test
+    record_usage: bool = False  # advisory; executors may ignore it
 
 
 @dataclass(frozen=True)
@@ -67,6 +69,10 @@ class ExecutorSpec(Protocol):
 
     def implicit_inputs(self, args: tuple[str, ...]) -> tuple[str, ...]:
         """Paths the task reads by virtue of its arguments."""
+        ...
+
+    def source_roots(self, analyzers: Mapping[str, tuple[str, ...]]) -> tuple[str, ...]:
+        """Of the configured analyzer roots, those the executed code must load from."""
         ...
 
 

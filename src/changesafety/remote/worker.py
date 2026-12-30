@@ -257,6 +257,7 @@ class RemoteWorker:
             "timeout_seconds": t.timeout_seconds,
             "environment": dict(t.environment),
             "allowed_skips": list(t.allowed_skips),
+            "source_roots": list(t.source_roots),
         }
         with cancel_on(lease.stop):
             return execute_task(spec, {t.executor: ex}, tree, blobs, out)

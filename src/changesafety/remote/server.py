@@ -261,7 +261,7 @@ class WorkerService:
                               attempt=lease.attempt, fencing_token=lease.token),
             task=pb.TaskSpec(**{k: t[k] for k in (
                 "id", "executor", "executor_version", "args", "timeout_seconds",
-                "environment", "allowed_skips")}),
+                "environment", "allowed_skips")}, source_roots=t.get("source_roots", [])),
             plan_id=plan["plan_id"], revision=rev, source_digest=source[0],
             source_bytes=len(source[1]),
             traceparent=up.header() if tel.enabled() else "",
@@ -353,7 +353,8 @@ class WorkerService:
         if check and all((folder / n).is_file() for n in res.files):
             spec = TaskSpec(t["id"], t["executor"], t["executor_version"], tuple(t["args"]),
                             t["timeout_seconds"], t["environment"],
-                            tuple(t["allowed_skips"]))  # fmt: skip
+                            tuple(t["allowed_skips"]),
+                            tuple(t.get("source_roots", ())))  # fmt: skip
             if problem := check(spec, res, folder):
                 return invalid_artifact(rec, problem)
         return rec

@@ -25,11 +25,32 @@ export function label(state: string): string {
   return state.charAt(0) + state.slice(1).toLowerCase().replace(/_/g, " ");
 }
 
-export function verdictTitle(verdict: string | null): string {
-  if (!verdict) return "Running";
+// Labels for what the coordinator stored. Nothing here decides a verdict.
+export function verdictTitle(verdict: string | null, state = "RUNNING"): string {
+  if (!verdict) return state === "RUNNING" ? "Running" : label(state);
+  if (state === "CANCELED") return "Canceled";
   if (verdict === "PASS") return "Passed";
   if (verdict === "FAIL") return "Failed";
   return label(verdict);
+}
+
+export function runPill(verdict: string | null, state: string): { text: string; tone: string } {
+  if (state === "CANCELED") return { text: "CANCELED", tone: "CANCELED" };
+  if (verdict) return { text: verdict, tone: verdict };
+  return state === "RUNNING" ? { text: "Running", tone: "pending" } : { text: state, tone: state };
+}
+
+// What to say when a run has no flags, violations, or blockers.
+export function quietPolicy(verdict: string | null): string {
+  if (!verdict) return "The policy result appears when the run finishes.";
+  if (verdict === "PASS") return "Every required check passed and nothing was flagged.";
+  return "No policy flags were recorded.";
+}
+
+const FLAG_TONES = new Set(["FAIL", "ERROR", "INCONCLUSIVE", "INFO"]);
+
+export function flagTone(level: string): string {
+  return FLAG_TONES.has(level) ? level : "INCONCLUSIVE";
 }
 
 export function modeName(mode: string): string {
@@ -43,15 +64,24 @@ export function cause(text: string): string {
 }
 
 // "module:src/greenhouse/lighting.py" -> "lighting.py"
-export function stepName(step: string): string {
-  const tail = step.split(" ").pop() ?? step;
-  const value = tail.includes(":") ? tail.slice(tail.indexOf(":") + 1) : tail;
+export function nodeName(node: string): string {
+  const at = node.indexOf(":");
+  const value = at < 0 ? node : node.slice(at + 1);
+  if (node.startsWith("component:")) return value;
   return value.split("/").pop() || value;
 }
 
-export function stepKind(step: string): string {
-  const words = step.split(" ");
-  return words.length > 1 ? words.slice(0, -1).join(" ") : "";
+// Hops are drawn from cause to effect, so each label reads in that direction.
+export function hopLabel(kind: string, relation = ""): string {
+  if (kind === "import") return !relation || relation === "IMPORTS" ? "imported by" : "used by";
+  if (kind === "owns") return "part of";
+  if (kind === "member") return "includes";
+  if (kind === "declared") return "needed by";
+  return kind;
+}
+
+export function artifactHref(run: string, path: string): string {
+  return `/artifact/${encodeURIComponent(run)}/${path.split("/").map(encodeURIComponent).join("/")}`;
 }
 
 export function bytes(n: number): string {

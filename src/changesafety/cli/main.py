@@ -77,6 +77,9 @@ def build_parser() -> argparse.ArgumentParser:
     v.add_argument("--local", action="store_true", required=True)
     v.add_argument("--approval", type=Path, required=True)
     v.add_argument("--trust-head", help="full commit id you attest is trusted")
+    v.add_argument("--record-usage", action="store_true",
+                   help="experimental: record which files tests use and report what an "
+                   "earlier recording would have selected (shadow mode only)")  # fmt: skip
     observed(v)
     common("report", "show a stored run", revs=False).add_argument("run_id")
     sm = common("summary", "show progress, timing, and retries of a run", revs=False)
@@ -185,7 +188,8 @@ def _verification(args: argparse.Namespace) -> int:
         print(NOTICE, file=sys.stderr)
         sys.stdout.write(pretty(doc) if args.format == "json" else render_plan(doc))
         return 0
-    doc = verify(args.repo, args.plan, approval, store, all_executors(), trust_head=args.trust_head)
+    doc = verify(args.repo, args.plan, approval, store, all_executors(),
+                 trust_head=args.trust_head, record_usage=args.record_usage)  # fmt: skip
     sys.stdout.write(pretty(doc) if args.format == "json" else render_run(doc))
     return EXIT_CODES[Verdict(doc["verdict"])]
 

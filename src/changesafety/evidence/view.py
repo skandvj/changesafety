@@ -6,6 +6,8 @@ here decides anything.
 
 from typing import Any
 
+from changesafety.evidence.render import explain_step, step_evidence
+
 VIEW_SCHEMA = "changesafety.view/v1"
 
 
@@ -13,6 +15,13 @@ def _steps(path: list[dict[str, Any]]) -> list[str]:
     if not path:
         return []
     return [path[0]["cause"], *(f"{s['kind']} {s['node']}" for s in path)]
+
+
+def _hop(s: dict[str, Any]) -> dict[str, str]:
+    ev = step_evidence(s)
+    relation = ev.get("relation", "IMPORTS") if ev else ""
+    return {"cause": s["cause"], "node": s["node"], "kind": s["kind"],
+            "relation": relation, "text": explain_step(s)}  # fmt: skip
 
 
 def run_view(run: dict[str, Any], plan: dict[str, Any], timings: dict[str, Any]) -> dict[str, Any]:
@@ -37,12 +46,15 @@ def run_view(run: dict[str, Any], plan: dict[str, Any], timings: dict[str, Any])
     return {
         "schema": VIEW_SCHEMA, "run_id": run["run_id"], "plan_id": run["plan_id"],
         "state": run.get("run_state", run["state"]), "verdict": run.get("verdict"),
+        "cancel_requested": run.get("cancel_requested", False),
         "mode": plan["mode"], "base": plan["effective_base"], "head": plan["inputs"]["head"],
         "elapsed_ms": timings["elapsed_ms"], "flags": run.get("flags", []),
         "explanations": [{"name": c["component"], "distance": c["distance"],
                           "reason": c["seed_reason"], "checks": c["checks"],
-                          "steps": _steps(c["path"])}
+                          "steps": _steps(c["path"]),
+                          "path": [_hop(s) for s in c["path"]]}
                          for c in plan["affected_components"]],
-        "gaps": plan["residual_gaps"], "violations": plan["violations"],
+        "gaps": plan["residual_gaps"], "fallback_gaps": plan["fallback_gaps"],
+        "violations": plan["violations"],
         "blockers": plan["blockers"], "tasks": tasks,
     }  # fmt: skip

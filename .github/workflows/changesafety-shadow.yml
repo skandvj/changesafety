@@ -56,6 +56,14 @@ jobs:
           npm audit --audit-level=high
           npm run typecheck
           npm run build
+      - name: Dashboard runtime tests
+        run: |
+          export PATH="$(pg_config --bindir):$PATH"
+          # These skip during the main test run, before the dashboard is built.
+          test -f dashboard/.next/BUILD_ID
+          python -m pytest -q tests/integration/test_dashboard.py
+      - name: Python dependency audit
+        run: python scripts/audit_deps.py
       - name: Verdicts and exit codes
         run: python examples/ci_verdicts.py evidence/verdicts
       - name: Keep evidence

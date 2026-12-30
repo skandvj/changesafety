@@ -25,11 +25,15 @@ python examples/dashboard_demo.py
 ```
 
 Node.js 20.9 or newer is required. `npm run dev` starts a development server.
+`CHANGESAFETY_TIMEOUT_SECONDS` changes how long the dashboard waits for the
+coordinator (default 15).
 
 ## How it is protected
 
 - The browser talks only to the dashboard server. The server adds the API
   token, so the token never reaches the browser.
+- The token travels over plain HTTP only to localhost. Any other coordinator
+  address must use HTTPS. Redirects are not followed.
 - The dashboard sends only GET requests. There are no buttons that change a
   run.
 - Both servers listen on localhost only. The dashboard has no login of its
@@ -38,6 +42,15 @@ Node.js 20.9 or newer is required. `npm run dev` starts a development server.
 - Pages cannot be framed, and artifacts are always downloaded, never
   displayed.
 - Text from the repository is rendered as text.
+
+## Reading a run
+
+- The policy result appears only after the run finishes. Reload the page to
+  see newer results.
+- `INFO` flags, such as a failed optional check, do not affect the verdict.
+- A canceled run is labeled Canceled. Its verdict is INCONCLUSIVE.
+- Arrows point from the change to what it affects. **Show details** lists the
+  full paths, line numbers, and import statements.
 
 ## Limitations
 

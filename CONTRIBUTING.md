@@ -21,6 +21,7 @@ skipped without them:
 |---|---|
 | `tests/integration` | PostgreSQL binaries (`initdb`, `pg_ctl`) on `PATH` |
 | `tests/integration/test_streams.py` | `redis-server` 6.2 or newer on `PATH` |
+| `tests/integration/test_dashboard.py` | Node.js and a built dashboard (`cd dashboard && npm ci && npm run build`) |
 | `tests/e2e/test_failspec_docker.py` | Docker, then `changesafety failspec pull` |
 
 The tests start and stop their own temporary PostgreSQL and Redis servers.
@@ -78,8 +79,8 @@ Paths are relative to `src/changesafety/`.
 3. Add tests for changed behavior. For a bug, add a test that fails without
    the fix.
 4. Update the docs in `docs/` and add a line under `Unreleased` in
-   [CHANGELOG.md](CHANGELOG.md) if users will notice the change. Record significant design decisions as a new
-   file in `docs/adr/`.
+   [CHANGELOG.md](CHANGELOG.md) if users will notice the change. Record
+   significant design decisions as a new file in [`docs/adr/`](docs/adr/).
 5. If you add a dependency, pin it and list its license in
    `docs/dependencies.md`.
 

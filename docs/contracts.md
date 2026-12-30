@@ -9,9 +9,12 @@ edges are declared in the manifest.
 
 ## Executor (`executors/contract.py`)
 
-- `ExecutorSpec.validate(args, environment)` and `implicit_inputs(args)` are
-  used at plan time.
+- `ExecutorSpec.validate(args, environment)`, `implicit_inputs(args)`, and
+  `source_roots(analyzers)` are used at plan time. Each planned task records
+  its `source_roots`.
 - `TestExecutor.execute(spec, workdir, outdir) -> ExecutionResult`.
+- `TaskSpec.record_usage` asks for an advisory `usage.json` artifact.
+  Executors may ignore it.
 - Return `SUCCESS` only with positive evidence. Raised exceptions become
   `INFRA_FAILED`.
 
@@ -22,6 +25,7 @@ edges are declared in the manifest.
 | `changesafety.analysis/v1` | `report_digest` | Facts about a change |
 | `changesafety.plan/v1` | `plan_id` | Ordered tasks, violations, gaps |
 | `changesafety.run/v1` | random `run_id` | Attempts, evidence, verdict, flags |
+| `changesafety.usage/v1` | inside a run record | Experimental [usage prediction](usage-recording.md#json-output) |
 
 ## Approval file (version 1)
 
@@ -51,7 +55,7 @@ The `binding` value printed with each violation is what an approval cites.
 | CANCELED | 2 | INCONCLUSIVE |
 | INFRA_FAILED | 3, 4, 6, other | ERROR |
 | TIMED_OUT | deadline | ERROR |
-| UNSUPPORTED | 5, skips, xfail, xpass, missing evidence | INCONCLUSIVE |
+| UNSUPPORTED | 5, skips, xfail, xpass, missing evidence, code imported from outside the checkout | INCONCLUSIVE |
 | SKIPPED, REFUSED | not run | INCONCLUSIVE |
 
 Precedence: FAIL, ERROR, INCONCLUSIVE, PASS. Optional tasks only add flags.
@@ -60,6 +64,24 @@ Precedence: FAIL, ERROR, INCONCLUSIVE, PASS. Optional tasks only add flags.
 
 Relative paths with optional `::selector`, plus `-x`, `--strict-markers`,
 `--strict-config`. Environment keys: `python` (e.g. `"3.13"`), `platform`.
+
+## pytest import path
+
+The head commit's Python source roots go first on the import path of the
+pytest process, so `pythonpath` in pytest's configuration is optional. The
+recorder logs an `imports` event in `events.jsonl` with those roots and every
+module that the roots define but that was loaded from outside the checkout.
+Any such module turns a passing result into UNSUPPORTED. A failing result
+stays TEST_FAILED and names the module. Success requires an `imports` event
+whose roots match the plan.
+
+Child processes started by tests do not inherit this path and are not checked.
+
+## Recorded usage
+
+With `verify --record-usage`, the run record has an extra `usage` field and
+the full suite has a `usage.json` artifact. Both are experimental and are
+described in the [recorded usage guide](usage-recording.md#json-output).
 
 ## Coordinator API
 
@@ -172,4 +194,6 @@ timings, and the verdict.
 `changesafety.view/v1` holds the stored `verdict`, `state`, and `flags`, the
 plan's `explanations`, `gaps`, `violations`, and `blockers`, and each task's
 state, reasons, cases, artifacts, and attempts with `queued_ms`, `start_ms`,
-and `duration_ms`.
+and `duration_ms`. It also holds `cancel_requested` and `fallback_gaps`. Each
+explanation's `path` lists hops with `cause`, `node`, `kind`, `relation`, and
+`text`, the same wording the CLI prints.

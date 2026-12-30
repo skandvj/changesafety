@@ -12,6 +12,9 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
+from changesafety.analysis.paths import validate_rel_path
+from changesafety.analysis.resolve import module_names
+from changesafety.errors import ConfigError
 from changesafety.executors.contract import CaseResult, ExecutionResult, Outcome, TaskSpec
 from changesafety.executors.process import run_bounded
 
@@ -52,16 +55,22 @@ def _case_outcome(e: Mapping[str, Any]) -> str:
 
 
 def normalize(
-    exit_code: int, events: list[dict[str, Any]], allowed_skips: tuple[str, ...]
-) -> tuple[Outcome, str, tuple[CaseResult, ...], int]:
+    exit_code: int, events: list[dict[str, Any]], allowed_skips: tuple[str, ...],
+    source_roots: tuple[str, ...] = (),
+) -> tuple[Outcome, str, tuple[CaseResult, ...], int]:  # fmt: skip
     collected: list[str] | None = None
     finished: int | None = None
+    roots: list[str] | None = None
+    foreign: list[str] = []
     cases: dict[str, CaseResult] = {}
     collect_errors = 0
     for e in events:
         match e["event"]:
             case "collected":
                 collected = list(e["ids"])
+            case "imports":
+                roots = list(e["roots"])
+                foreign += [f"{m['module']} from {m['origin']}" for m in e["foreign"]]
             case "finish":
                 finished = int(e["exitstatus"])
             case "collect":
@@ -83,15 +92,22 @@ def normalize(
     def done(o: Outcome, why: str) -> tuple[Outcome, str, tuple[CaseResult, ...], int]:
         return o, why, ordered, n
 
+    elsewhere = ""
+    if foreign:
+        more = f" and {len(foreign) - 1} more" if len(foreign) > 1 else ""
+        elsewhere = f"code under test was imported from outside the checkout: {foreign[0][:500]}"
+        elsewhere += more
     if exit_code == 2 and collect_errors:
         # pytest exits 2 when collection errors stop the session.
-        return done(Outcome.TEST_FAILED, "test collection failed")
+        o, why = Outcome.TEST_FAILED, "test collection failed"
+    elif exit_code != 0:
+        o, why = _EXIT.get(exit_code, (Outcome.INFRA_FAILED, f"unexpected pytest exit {exit_code}"))
     if exit_code != 0:
-        return done(
-            *_EXIT.get(exit_code, (Outcome.INFRA_FAILED, f"unexpected pytest exit {exit_code}"))
-        )
-    if collected is None or finished != 0:
+        return done(o, f"{why}; {elsewhere}" if elsewhere else why)
+    if collected is None or finished != 0 or roots != list(source_roots):
         return done(Outcome.UNSUPPORTED, "missing or inconsistent pytest evidence")
+    if elsewhere:
+        return done(Outcome.UNSUPPORTED, elsewhere)
     if any(c.outcome in ("failed", "error") for c in ordered):
         return done(Outcome.UNSUPPORTED, "exit 0 contradicts recorded failures")
     if missing := [i for i in collected if i not in cases]:
@@ -121,9 +137,15 @@ def _environment() -> dict[str, str]:
     }
 
 
+def _sources(workdir: Path, roots: tuple[str, ...]) -> dict[str, list[str]]:
+    paths = [p.relative_to(workdir).as_posix() for p in workdir.rglob("*.py")] if roots else []
+    modules, namespaces = module_names(roots, paths)
+    return {"roots": list(roots), "modules": sorted(modules), "namespaces": sorted(namespaces)}
+
+
 class PytestExecutor:
     name = "pytest"
-    version = f"pytest-{PINNED_PYTEST}/adapter-1"
+    version = f"pytest-{PINNED_PYTEST}/adapter-2"
 
     def validate(self, args: tuple[str, ...], environment: Mapping[str, str]) -> str | None:
         targets = 0
@@ -150,6 +172,9 @@ class PytestExecutor:
     def implicit_inputs(self, args: tuple[str, ...]) -> tuple[str, ...]:
         return tuple(_target(a) for a in args if not a.startswith("-"))
 
+    def source_roots(self, analyzers: Mapping[str, tuple[str, ...]]) -> tuple[str, ...]:
+        return tuple(analyzers.get("python", ()))
+
     def execute(self, spec: TaskSpec, workdir: Path, outdir: Path) -> ExecutionResult:
         if why := self.validate(spec.args, spec.environment):
             return ExecutionResult(Outcome.UNSUPPORTED, why)
@@ -175,8 +200,17 @@ class PytestExecutor:
                 return ExecutionResult(Outcome.UNSUPPORTED, f"target {t!r} not in checkout",
                                        environment=env_info)  # fmt: skip
 
+        try:
+            for r in spec.source_roots:
+                if r != ".":
+                    validate_rel_path(r, "source root")
+        except ConfigError as exc:
+            return ExecutionResult(Outcome.UNSUPPORTED, str(exc), environment=env_info)
+
         with tempfile.TemporaryDirectory(prefix="cs-pytest-") as tmp:
             private = Path(tmp)
+            sources = private / "sources.json"
+            sources.write_text(json.dumps(_sources(workdir, spec.source_roots)))
             shutil.copy(Path(__file__).with_name("_pytest_recorder.py"), private / "cs_recorder.py")
             events_file = private / "events.jsonl"
             env = {
@@ -184,6 +218,7 @@ class PytestExecutor:
                 "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1", "PYTHONDONTWRITEBYTECODE": "1",
                 "PYTHONHASHSEED": "0", "CHANGESAFETY_EVENTS": str(events_file),
                 "CHANGESAFETY_ROOT": str(workdir),
+                "CHANGESAFETY_SOURCES": str(sources),
             }  # fmt: skip
             argv = [
                 sys.executable,
@@ -208,11 +243,20 @@ class PytestExecutor:
                 # Stop pytest from adopting a config file above the checkout.
                 (private / "pytest.ini").write_text("[pytest]\n")
                 argv.insert(argv.index("-q"), f"--config-file={private / 'pytest.ini'}")
+            usage_file = private / "usage.json"
+            if spec.record_usage:
+                shutil.copy(Path(__file__).with_name("_usage_recorder.py"),
+                            private / "cs_usage.py")  # fmt: skip
+                env["CHANGESAFETY_USAGE"] = str(usage_file)
+                argv[argv.index("cs_recorder") + 1 : argv.index("cs_recorder") + 1] = [
+                    "-p", "cs_usage"]  # fmt: skip
             res = run_bounded(argv, workdir, env, spec.timeout_seconds, outdir / "output.log")
             raw = b""
             if events_file.exists() and events_file.stat().st_size <= MAX_EVENTS_BYTES:
                 raw = events_file.read_bytes()
                 (outdir / "events.jsonl").write_bytes(raw)
+            if usage_file.exists() and usage_file.stat().st_size <= MAX_EVENTS_BYTES:
+                (outdir / "usage.json").write_bytes(usage_file.read_bytes())
         files = tuple(sorted(p.name for p in outdir.iterdir()))
         fw: dict[str, str | int | bool] = {
             "framework": "pytest",
@@ -227,7 +271,9 @@ class PytestExecutor:
         assert res.exit_code is not None
         try:
             events = [json.loads(line) for line in raw.splitlines()]
-            outcome, why, cases, n = normalize(res.exit_code, events, spec.allowed_skips)
+            outcome, why, cases, n = normalize(
+                res.exit_code, events, spec.allowed_skips, spec.source_roots
+            )
         except (ValueError, KeyError, TypeError):
             outcome, why, cases, n = Outcome.UNSUPPORTED, "malformed pytest evidence", (), 0
             if res.exit_code == 1:
@@ -244,7 +290,7 @@ def recheck(spec: TaskSpec, res: ExecutionResult, outdir: Path) -> str | None:
     try:
         raw = (outdir / "events.jsonl").read_bytes()
         events = [json.loads(line) for line in raw.splitlines()]
-        outcome, _, cases, n = normalize(0, events, spec.allowed_skips)
+        outcome, _, cases, n = normalize(0, events, spec.allowed_skips, spec.source_roots)
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return "malformed pytest events"
     if (outcome, cases, n) != (res.outcome, res.cases, res.collected):

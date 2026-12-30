@@ -17,7 +17,7 @@ from changesafety.planning.dag import topo_order
 from changesafety.planning.downgrade import find_weakenings
 from changesafety.policy.approval import FULL_SUITE, Approval
 
-PLANNER_VERSION = "1"
+PLANNER_VERSION = "2"
 PLAN_SCHEMA = "changesafety.plan/v1"
 
 
@@ -38,11 +38,18 @@ class Task:
     # runnable | refused | unsupported | missing
     disposition: str
     detail: str = ""
+    source_roots: tuple[str, ...] = ()
 
 
 def _within(path: str, prefix: str) -> bool:
     prefix = prefix.rstrip("/")
     return prefix in ("", ".") or path == prefix or path.startswith(prefix + "/")
+
+
+def _roots(spec: ExecutorSpec | None, head: Manifest) -> tuple[str, ...]:
+    if spec is None:
+        return ()
+    return spec.source_roots({n: c.roots for n, c in head.analyzers.items()})
 
 
 def _disposition(
@@ -166,6 +173,7 @@ def build_plan(
             tuple(sorted(prereqs(cid))), d,
             approval.allowed_skips.get(cid, ()) if approval else (),
             tuple({"kind": k, "detail": v} for k, v in sorted(reasons[cid])), disp, detail,
+            _roots(spec, head),
         ))  # fmt: skip
 
     # -- full suite -------------------------------------------------------
@@ -181,6 +189,7 @@ def build_plan(
             FULL_SUITE, "full_suite", True, suite.executor, spec.version if spec else "",
             suite.args, suite.timeout_seconds, {}, (), d,
             approval.allowed_skips.get(FULL_SUITE, ()) if approval else (), (), disp, detail,
+            _roots(spec, head),
         )  # fmt: skip
     suite_ok = suite_task is not None and suite_task.disposition == "runnable"
 

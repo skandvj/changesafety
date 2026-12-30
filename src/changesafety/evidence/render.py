@@ -20,33 +20,38 @@ def _short(node: str) -> str:
     return name if kind == "module" else f"[{name}]"
 
 
-def _why(item: dict[str, Any]) -> list[str]:
-    lines = []
-    for step in reversed(item["path"]):
-        verb = _VERB[step["kind"]]
-        if step["kind"] == "import":
-            ev = next((e for e in step["evidence"] if e.get("resolution") != "declared"),
-                      step["evidence"][0])  # fmt: skip
-            if ev.get("relation", "IMPORTS") != "IMPORTS":
-                verb = ev["relation"].lower().replace("_", " ")
-        line = f"      {_short(step['node'])} {verb} {_short(step['cause'])}"
-        if step["kind"] == "import":
-            ev = next((e for e in step["evidence"] if e.get("resolution") != "declared"),
-                      step["evidence"][0])  # fmt: skip
-            if ev.get("resolution") == "declared":
-                line += "  (declared in manifest)"
-                if len(step["sides"]) == 1:
-                    line += f"  [{step['sides'][0]} only]"
-                lines.append(safe(line))
-                continue
+def step_evidence(step: dict[str, Any]) -> dict[str, Any] | None:
+    """The edge that best explains one hop, preferring static evidence."""
+    if step["kind"] != "import":
+        return None
+    ev: dict[str, Any] = next((e for e in step["evidence"] if e.get("resolution") != "declared"),
+                              step["evidence"][0])  # fmt: skip
+    return ev
+
+
+def explain_step(step: dict[str, Any]) -> str:
+    """One hop of an explanation path, with the evidence behind it."""
+    verb = _VERB[step["kind"]]
+    ev = step_evidence(step)
+    if ev is not None and ev.get("relation", "IMPORTS") != "IMPORTS":
+        verb = ev["relation"].lower().replace("_", " ")
+    line = f"{_short(step['node'])} {verb} {_short(step['cause'])}"
+    if ev is not None:
+        if ev.get("resolution") == "declared":
+            line += "  (declared in manifest)"
+        else:
             where = f"line {ev['line']}: " if ev["line"] else ""
             line += f"  ({where}{ev['statement']}"
             if ev["conditional"]:
                 line += f"; conditional under {' / '.join(ev['context'])}"
             line += ")"
-        if len(step["sides"]) == 1:
-            line += f"  [{step['sides'][0]} only]"
-        lines.append(safe(line))
+    if len(step["sides"]) == 1:
+        line += f"  [{step['sides'][0]} only]"
+    return safe(line)
+
+
+def _why(item: dict[str, Any]) -> list[str]:
+    lines = [f"      {explain_step(step)}" for step in reversed(item["path"])]
     lines.append(safe(f"      because: {item['seed_reason']}"))
     return lines
 
@@ -134,6 +139,24 @@ def render_plan(plan: dict[str, Any]) -> str:
     return "\n".join(safe(line) for line in out) + "\n"
 
 
+def _usage(u: dict[str, Any]) -> list[str]:
+    out = ["Recorded usage (experimental, advisory only)"]
+    if u["status"] != "compared":
+        out.append(f"  No prediction: {u['detail']}")
+    else:
+        out.append(f"  Would select {u['selected_files']} of {u['total_files']} test files "
+                   f"({u['selected_tests']} of {u['total_tests']} tests), using the recording "
+                   f"from {u['baseline']['commit'][:12]}")  # fmt: skip
+        out += [f"  {c['how']:<20} {c['path']}" for c in u["changes"]]
+        if not u["all"]:
+            for t, why in u["selected"].items():
+                out.append(f"    {t}: " + ", ".join(f"{r['kind']} {r['path']}" for r in why))
+        out.append(f"  Failing test files it would have missed: {len(u['missed_files'])}")
+        out += [f"    {t}" for t in u["missed_files"]]
+    out.append("  Recording saved for later runs" if u["recorded"] else "  No recording saved")
+    return out
+
+
 def render_run(run: dict[str, Any]) -> str:
     out = [
         f"ChangeSafety run {run['run_id']}",
@@ -148,5 +171,7 @@ def render_run(run: dict[str, Any]) -> str:
     if s := run.get("shadow"):
         out += ["", f"Selected {s['selected_checks']} of {s['total_checks']} checks; "
                 f"failures missed by selection: {len(s['missed_failures'])}"]  # fmt: skip
+    if u := run.get("usage"):
+        out += ["", *_usage(u)]
     out += ["", f"Verdict: {run.get('verdict', 'none (run ' + run['state'] + ')')}"]
     return "\n".join(safe(line) for line in out) + "\n"

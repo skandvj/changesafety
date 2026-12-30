@@ -78,3 +78,18 @@ class LocalStore:
 
     def get_run(self, run_id: str) -> dict[str, Any]:
         return _read(self.run_dir(run_id) / "run.json", "run")
+
+    def put_usage(self, key: str, commit: str, ref: dict[str, Any]) -> None:
+        write_atomic(self.root / "usage" / key / f"{commit}.json", pretty(ref))
+
+    def usage_refs(self, key: str) -> list[dict[str, Any]]:
+        """References to recorded usage, newest first. Unreadable ones are skipped."""
+        refs = []
+        for path in sorted((self.root / "usage" / key).glob("*.json")):
+            try:
+                ref = _read(path, "usage reference")
+            except (InputError, ToolError):
+                continue
+            if ref.get("commit") == path.stem:
+                refs.append(ref)
+        return sorted(refs, key=lambda r: str(r.get("recorded_at")), reverse=True)

@@ -18,7 +18,6 @@ flowchart LR
 ```
 
 ## Local mode
-## After
 
 ```mermaid
 flowchart TD
@@ -84,7 +83,25 @@ breadth-first search reaches the fixpoint and gives shortest explanations.
 | Execution | One fresh checkout per task |
 
 Plans, tasks, attempts, and results are plain serializable records with
-stable IDs. See `docs/contracts.md`.
+stable IDs. See [contracts](contracts.md).
+
+## Recorded usage
+
+In local shadow runs, an optional pytest plugin records which files each test
+file uses. After the verdict is computed, the runner compares the full suite
+with a prediction based on an earlier recording and attaches the result to
+the run record. See [ADR 0018](adr/0018-recorded-usage.md).
+
+```mermaid
+flowchart LR
+  X[Full suite] --> U[Usage recorder]
+  U --> N[(usage.json)]
+  O[(Earlier recording)] --> P[planning/usage]
+  F[Static fallback] --> P
+  P --> C[Compare]
+  X --> C
+  C --> R[Advisory section of the run]
+```
 
 ## Coordinator and local workers
 

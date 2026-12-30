@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 
 from changesafety.coordinator.api import create_app
 from changesafety.coordinator.service import Worker
+from changesafety.executors.contract import Outcome
 from changesafety.executors.pytest_executor import default_executors
 from changesafety.storage.postgres import PgStore, Settings
 
@@ -88,3 +89,17 @@ def test_dashboard_reads(env):
     assert all(a["duration_ms"] >= 0 and a["start_ms"] >= 0 for a in tries)
     assert c.get("/v1/runs").json()[0]["verdict"] == "PASS"
     assert c.get("/v1/runs/nope/view").status_code == 404
+
+
+def test_view_requires_token_and_elapsed_stops(env):
+    c = client(env)
+    run = env.submit()
+    assert c.get(f"/v1/runs/{run}/view", headers={"Authorization": "x"}).status_code == 401
+    lease = env.store.claim("w")
+    env.store.complete(lease, {**env.record(lease, Outcome.SUCCESS), "duration_ms": 1234})
+    env.drain()
+    v = c.get(f"/v1/runs/{run}/view").json()
+    took = [a["duration_ms"] for t in v["tasks"] for a in t["attempts"]]
+    assert 1234 in took
+    time.sleep(0.05)
+    assert c.get(f"/v1/runs/{run}/view").json()["elapsed_ms"] == v["elapsed_ms"]

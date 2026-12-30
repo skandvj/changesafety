@@ -51,6 +51,9 @@ class FailSpecExecutor:
     def implicit_inputs(self, args: tuple[str, ...]) -> tuple[str, ...]:
         return args[:1]
 
+    def source_roots(self, analyzers: Mapping[str, tuple[str, ...]]) -> tuple[str, ...]:
+        return ()
+
     def execute(self, spec: TaskSpec, workdir: Path, outdir: Path) -> ExecutionResult:
         deadline = time.monotonic() + spec.timeout_seconds
         if why := self.validate(spec.args, spec.environment):

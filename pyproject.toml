@@ -16,6 +16,8 @@ classifiers = ["Private :: Do Not Upload"]
 [project.urls]
 Repository = "https://github.com/skandvj/changesafety"
 Issues = "https://github.com/skandvj/changesafety/issues"
+Documentation = "https://github.com/skandvj/changesafety/tree/main/docs"
+Changelog = "https://github.com/skandvj/changesafety/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 server = ["psycopg[binary]==3.3.11", "psycopg-pool==3.3.4",
@@ -57,7 +59,7 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "C4", "PT", "RUF"]
 strict = true
 python_version = "3.13"
 files = ["src"]
-exclude = ["_pytest_recorder.py", "_pb2"]
+exclude = ["_pytest_recorder.py", "_usage_recorder.py", "_pb2"]
 
 [[tool.mypy.overrides]]
 module = ["grpc", "grpc.*", "changesafety.remote.worker_pb2", "changesafety.remote.worker_pb2_grpc"]

@@ -8,6 +8,10 @@ Notable changes to ChangeSafety are recorded here. The format follows
 
 ### Added
 
+- Experimental `verify --record-usage`, which records the files each test file
+  uses and reports, for advice only, which test files an earlier recording
+  would have selected. See `docs/usage-recording.md` and
+  `examples/usage_demo.py`.
 - `examples/quickstart.py`, which runs the whole local flow in one command,
   and `examples/minimal/changesafety.yaml`.
 - `scripts/clean_room.py`, which times a fresh install and first run.
@@ -15,6 +19,10 @@ Notable changes to ChangeSafety are recorded here. The format follows
   `examples/dashboard_demo.py`.
 - `GET /v1/runs` and `GET /v1/runs/{id}/view` for the dashboard.
 - A comparison with existing tools in `docs/alternatives.md`.
+- `scripts/audit_deps.py`, which checks pinned Python packages for known
+  vulnerabilities. CI runs it.
+- Full dependency explanations, with line numbers and import statements, and
+  gaps that need fallback evidence in the dashboard and its view.
 - `changesafety summary` and `GET /v1/runs/{id}/summary`, showing progress,
   timing, retries, coverage gaps, and fault results for one run.
 - Optional OpenTelemetry traces and metrics (`--telemetry`,
@@ -24,6 +32,11 @@ Notable changes to ChangeSafety are recorded here. The format follows
 
 ### Changed
 
+- The dashboard refuses to send the API token over plain HTTP to another
+  machine and gives up on a silent coordinator after 15 seconds
+  (`CHANGESAFETY_TIMEOUT_SECONDS`).
+- Canceled runs are labeled as canceled, and explanation labels read in the
+  direction of impact.
 - Database migration `005_dashboard.sql` adds an index and
   `attempts.finished_ms`. Run `changesafety migrate` before starting the
   upgraded coordinator.
@@ -34,6 +47,19 @@ Notable changes to ChangeSafety are recorded here. The format follows
 - Database migration `004_observability.sql` adds two columns. Run
   `changesafety migrate` before starting the upgraded coordinator.
 - `serve` now cleans up and exits normally on SIGTERM.
+
+### Fixed
+
+- pytest checks now import code from the checked commit's source roots. Before,
+  a copy of the same package installed beside ChangeSafety could be tested in
+  its place and produce a false PASS. If a module defined in the checkout is
+  still loaded from elsewhere, the result is UNSUPPORTED. Plans created by
+  earlier versions must be created again, and remote workers must be upgraded.
+- The dashboard no longer says every required check passed while a run is
+  still in progress.
+- Informational flags are no longer colored as INCONCLUSIVE, and violations
+  and blockers appear once on finished runs.
+- Artifact links work when a file name contains characters such as `#` or `?`.
 
 ## 0.6.0 - 2026-12-29
 

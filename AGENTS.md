@@ -19,8 +19,9 @@ pytest                             # full suite, a few minutes
 ```
 
 Integration tests need PostgreSQL binaries on `PATH`, Redis tests need
-`redis-server`, and FailSpec tests need Docker and
-`changesafety failspec pull`. Tests skip when these are missing, so report
+`redis-server`, FailSpec tests need Docker and
+`changesafety failspec pull`, and dashboard tests need a fresh
+`npm run build` in `dashboard/`. Tests skip when these are missing, so report
 which ones were skipped.
 
 ## Layout
@@ -42,7 +43,7 @@ Source is in `src/changesafety/`.
 | `evidence/`, `cli/` | Output formats and the command line |
 
 Read `docs/architecture.md`, `docs/invariants.md`, and `docs/threat-model.md`
-before changing behavior. `docs/adr/` explains earlier design decisions.
+before changing behavior. [`docs/adr/`](docs/adr/) explains earlier design decisions.
 
 ## Hard rules
 
@@ -61,6 +62,8 @@ before changing behavior. `docs/adr/` explains earlier design decisions.
   test execution.
 - Telemetry must never affect results. Pass it only identifiers, counts, and
   fixed values, and declare new metrics and labels in `telemetry/__init__.py`.
+- Recorded usage is advisory. It must never change a plan, what runs, or a
+  verdict, and its failures must not fail a run.
 - Add a new numbered migration. Never edit an existing one.
 - Edit `remote/worker.proto` and run `scripts/gen_proto.sh`. Never edit the
   generated `worker_pb2*.py` files.
