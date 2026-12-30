@@ -14,8 +14,8 @@ dependencies = ["PyYAML==6.0.5", "pytest==9.2.0"]
 classifiers = ["Private :: Do Not Upload"]
 
 [project.urls]
-Repository = "https://github.com/skandvj/changesafety-py"
-Issues = "https://github.com/skandvj/changesafety-py/issues"
+Repository = "https://github.com/skandvj/changesafety"
+Issues = "https://github.com/skandvj/changesafety/issues"
 
 [project.optional-dependencies]
 server = ["psycopg[binary]==3.3.11", "psycopg-pool==3.3.4",

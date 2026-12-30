@@ -2,7 +2,8 @@
 
 ## Manifest
 
-`changesafety.yaml` must exist in both commits. See
+`changesafety.yaml` must exist in both commits. Start from
+`examples/minimal/changesafety.yaml`; a larger example is
 `examples/synthetic_python_repo/changesafety.yaml`. Unknown fields, duplicate
 keys or entries, YAML anchors, aliases, and tags are rejected.
 

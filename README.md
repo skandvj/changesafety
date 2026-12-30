@@ -1,6 +1,6 @@
 # ChangeSafety
 
-[![CI](https://github.com/skandvj/changesafety-py/actions/workflows/changesafety-shadow.yml/badge.svg)](https://github.com/skandvj/changesafety-py/actions/workflows/changesafety-shadow.yml)
+[![CI](https://github.com/skandvj/changesafety/actions/workflows/changesafety-shadow.yml/badge.svg)](https://github.com/skandvj/changesafety/actions/workflows/changesafety-shadow.yml)
 
 ChangeSafety explains what a change between two Git commits may affect, plans
 the checks that should run, and runs approved checks in a clean copy of the
@@ -25,8 +25,8 @@ Requires Python 3.13, Git 2.45 or newer, and macOS or Linux. ChangeSafety is
 installed from source and is not published on PyPI.
 
 ```sh
-git clone https://github.com/skandvj/changesafety-py.git
-cd changesafety-py
+git clone https://github.com/skandvj/changesafety.git
+cd changesafety
 python3.13 -m venv .venv
 . .venv/bin/activate
 pip install -r requirements-dev.lock
@@ -34,6 +34,17 @@ pip install --no-build-isolation --no-deps -e .
 ```
 
 ## Quick start
+
+```sh
+python examples/quickstart.py
+```
+
+This creates a throwaway repository, analyzes one change, writes an approval
+file, plans, runs the checks, and prints the verdict. It takes a few seconds.
+On a fresh machine with Python 3.13 and Git already installed, a clean install
+plus this first run took 21 seconds ([measurement](benchmarks/results/clean-room.txt)).
+
+For CI-style output:
 
 ```sh
 python examples/shadow_ci.py /tmp/cs-evidence          # PASS
@@ -56,8 +67,9 @@ changesafety report --repo /tmp/greenhouse-demo <RUN_ID>
 ```
 
 Replace `<PLAN_ID>` and `<RUN_ID>` with the values printed by `plan` and
-`verify`. To try your own repository, add a `changesafety.yaml` (see the
-[reference](docs/reference.md)) in both commits being compared.
+`verify`. To try your own repository, start from the
+[minimal manifest](examples/minimal/changesafety.yaml) and commit it in both
+revisions being compared. The [reference](docs/reference.md) lists every field.
 
 **Tests run with your user's privileges. Only verify code you trust.**
 
@@ -159,6 +171,18 @@ you send them, such as a local file or an OpenTelemetry backend.
 `--log-format json` gives structured logs. The [observability guide](docs/observability.md)
 covers setup, metric names, and handling each exit code in CI.
 
+## Dashboard
+
+An optional read-only web view of a coordinator's runs. Needs Node.js 20.9 or
+newer.
+
+```sh
+cd dashboard && npm ci && npm run build && cd ..
+python examples/dashboard_demo.py
+```
+
+See the [dashboard guide](docs/dashboard.md).
+
 ## Limitations
 
 - Python is the only language analyzed, and pytest is the only test runner.
@@ -172,6 +196,7 @@ covers setup, metric names, and handling each exit code in CI.
 - Remote workers are trusted and have been tested only on a single machine.
 - Resilience checks support one built-in fixture with a fixed interface.
 - Stored runs and telemetry files are not cleaned up automatically.
+- The dashboard has no login and must stay on localhost.
 
 The [threat model](docs/threat-model.md) and [ADRs](docs/adr/) have details.
 
@@ -180,7 +205,8 @@ The [threat model](docs/threat-model.md) and [ADRs](docs/adr/) have details.
 [Architecture](docs/architecture.md) ·
 [Graph semantics](docs/graph-semantics.md) · [Reference](docs/reference.md) ·
 [Contracts](docs/contracts.md) · [Invariants](docs/invariants.md) ·
-[Observability](docs/observability.md) ·
+[Observability](docs/observability.md) · [Dashboard](docs/dashboard.md) ·
+[Alternatives](docs/alternatives.md) ·
 [Threat model](docs/threat-model.md) · [Benchmarks](docs/benchmark-method.md) ·
 [ADRs](docs/adr/) · [Dependencies](docs/dependencies.md) · [Changelog](CHANGELOG.md)
 

@@ -576,10 +576,12 @@ class PgStore:
             ):
                 raise InputError("result does not match the leased task")
             outcome = Outcome(rec["outcome"])
+            took = rec.get("duration_ms")
             _exec(c, "UPDATE attempts SET finished_at = clock_timestamp(), outcome = %s, "
-                     "result_digest = %s, result = %s "
+                     "result_digest = %s, result = %s, finished_ms = %s "
                      "WHERE run_id = %s AND task_id = %s AND attempt_no = %s",
-                  str(outcome), d, Json(rec), *key)  # fmt: skip
+                  str(outcome), d, Json(rec), took if isinstance(took, int) else None,
+                  *key)  # fmt: skip
             if tel.observing():
                 self._later(_attempt_ended, lease.run_id, lease.task_id, lease.position,
                             lease.attempt, lease.worker, spec["executor"], str(outcome),
@@ -697,7 +699,9 @@ class PgStore:
                 for t in expired:
                     gone = _one(
                         c,
-                        "UPDATE attempts SET finished_at = clock_timestamp(), outcome = 'EXPIRED' "
+                        "UPDATE attempts SET finished_at = clock_timestamp(), outcome = 'EXPIRED', "
+                        "finished_ms = round(extract(epoch FROM clock_timestamp() - started_at) "
+                        "* 1000)::bigint "
                         "WHERE run_id = %s AND task_id = %s AND attempt_no = %s RETURNING "
                         + _AGE.format("started_at")
                         + " AS held, "
@@ -768,6 +772,17 @@ class PgStore:
                 raise NotFound("unknown run")
             return self._plan(c, row["plan_id"])
 
+    def list_runs(self, limit: int = 50) -> list[dict[str, Any]]:
+        """Newest runs first. Verdicts come from the stored summary."""
+        with self.conn() as c:
+            rows = _all(c, "SELECT run_id, plan_id, state, created_at, finished_at, "
+                           "summary ->> 'verdict' AS verdict FROM runs "
+                           "ORDER BY created_at DESC LIMIT %s", limit)  # fmt: skip
+        return [{"run_id": r["run_id"], "plan_id": r["plan_id"], "state": r["state"],
+                 "verdict": r["verdict"], "started_at": r["created_at"].isoformat(),
+                 "finished_at": r["finished_at"].isoformat() if r["finished_at"] else None}
+                for r in rows]  # fmt: skip
+
     def get_run(self, run_id: str) -> dict[str, Any]:
         with self.conn() as c, c.transaction():
             c.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
@@ -807,14 +822,20 @@ class PgStore:
     def timings(self, run_id: str) -> dict[str, Any]:
         """Per-attempt timing and the run's age, for the run summary."""
         with self.conn() as c:
-            run = _one(c, "SELECT " + _AGE.format("created_at")
+            run = _one(c, "SELECT " + _AGE.format("created_at").replace(
+                "clock_timestamp()", "coalesce(finished_at, clock_timestamp())")
                        + " AS age FROM runs WHERE run_id = %s", run_id)  # fmt: skip
             if run is None:
                 raise NotFound("unknown run")
             rows = _all(c, "SELECT task_id, attempt_no, worker_id, outcome, queued_ms, "
-                           "round(extract(epoch FROM coalesce(finished_at, clock_timestamp()) "
-                           "- started_at) * 1000)::bigint AS duration_ms FROM attempts "
-                           "WHERE run_id = %s ORDER BY started_at, attempt_no", run_id)  # fmt: skip
+                           "coalesce(finished_ms, round(extract(epoch FROM "
+                           "coalesce(finished_at, clock_timestamp()) - started_at) "
+                           "* 1000)::bigint) AS duration_ms, "
+                           "round(extract(epoch FROM started_at - "
+                           "(SELECT created_at FROM runs WHERE run_id = %s)) * 1000)::bigint "
+                           "AS start_ms FROM attempts "
+                           "WHERE run_id = %s ORDER BY started_at, attempt_no",
+                           run_id, run_id)  # fmt: skip
         return {"elapsed_ms": round(run["age"] * 1000),
                 "attempts": rows}  # fmt: skip
 

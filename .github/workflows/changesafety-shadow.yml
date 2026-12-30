@@ -44,6 +44,18 @@ jobs:
           python -m pytest -q
       - name: Shadow verification
         run: python examples/shadow_ci.py evidence
+      - name: Quickstart
+        run: python examples/quickstart.py
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: Dashboard
+        run: |
+          cd dashboard
+          npm ci
+          npm audit --audit-level=high
+          npm run typecheck
+          npm run build
       - name: Verdicts and exit codes
         run: python examples/ci_verdicts.py evidence/verdicts
       - name: Keep evidence

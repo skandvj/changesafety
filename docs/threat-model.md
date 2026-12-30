@@ -97,3 +97,11 @@ cannot attach to another run's trace. Any client that can reach the API can
 create spans with POST requests. Collector credentials come from the
 environment and are not passed to test processes. `summary --coordinator`
 sends its token over plain HTTP only to localhost and follows no redirects.
+
+## Dashboard
+
+The dashboard server holds the API token and sends only GET requests to the
+coordinator. It listens on localhost and has no login, so any local user or
+program that can reach its port can read runs and artifacts. Pages escape
+repository text, cannot be framed, and download artifacts instead of showing
+them. The npm dependency tree is locked in `dashboard/package-lock.json`.

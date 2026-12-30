@@ -6,7 +6,7 @@ from collections.abc import Callable
 from typing import Annotated, Any, Literal
 
 import psycopg
-from fastapi import Depends, FastAPI, Header, Request
+from fastapi import Depends, FastAPI, Header, Query, Request
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -15,6 +15,7 @@ from changesafety.coordinator.service import Coordinator
 from changesafety.errors import ChangeSafetyError, InputError, ToolError
 from changesafety.evidence.junit import to_junit
 from changesafety.evidence.summary import run_summary
+from changesafety.evidence.view import run_view
 from changesafety.storage.postgres import Conflict, NotFound
 
 
@@ -124,9 +125,19 @@ def create_app(coord: Coordinator, token: str,
     ) -> dict[str, str]:
         return {"run_id": coord.submit(req.plan_id, idempotency_key, req.trust_head)}
 
+    @app.get("/v1/runs", dependencies=guard)
+    def list_runs(limit: Annotated[int, Query(ge=1, le=200)] = 50) -> list[dict[str, Any]]:
+        return coord.store.list_runs(limit)
+
     @app.get("/v1/runs/{run_id}", dependencies=guard)
     def get_run(run_id: str) -> dict[str, Any]:
         return coord.store.get_run(run_id)
+
+    @app.get("/v1/runs/{run_id}/view", dependencies=guard)
+    def view(run_id: str) -> dict[str, Any]:
+        run = coord.store.get_run(run_id)
+        return run_view(run, coord.store.get_plan(run["plan_id"]),
+                        coord.store.timings(run_id))  # fmt: skip
 
     @app.get("/v1/runs/{run_id}/summary", dependencies=guard)
     def summary(run_id: str) -> dict[str, Any]:

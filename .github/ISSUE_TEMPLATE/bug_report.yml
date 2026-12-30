@@ -7,7 +7,7 @@ body:
       value: |
         Issues are public. Use a synthetic example and remove private code,
         tokens, and connection strings. Report security problems through the
-        [security policy](https://github.com/skandvj/changesafety-py/security/policy).
+        [security policy](https://github.com/skandvj/changesafety/security/policy).
   - type: dropdown
     id: area
     attributes:

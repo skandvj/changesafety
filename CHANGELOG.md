@@ -8,6 +8,13 @@ Notable changes to ChangeSafety are recorded here. The format follows
 
 ### Added
 
+- `examples/quickstart.py`, which runs the whole local flow in one command,
+  and `examples/minimal/changesafety.yaml`.
+- `scripts/clean_room.py`, which times a fresh install and first run.
+- An optional read-only dashboard in `dashboard/`, with
+  `examples/dashboard_demo.py`.
+- `GET /v1/runs` and `GET /v1/runs/{id}/view` for the dashboard.
+- A comparison with existing tools in `docs/alternatives.md`.
 - `changesafety summary` and `GET /v1/runs/{id}/summary`, showing progress,
   timing, retries, coverage gaps, and fault results for one run.
 - Optional OpenTelemetry traces and metrics (`--telemetry`,
@@ -17,6 +24,13 @@ Notable changes to ChangeSafety are recorded here. The format follows
 
 ### Changed
 
+- Database migration `005_dashboard.sql` adds an index and
+  `attempts.finished_ms`. Run `changesafety migrate` before starting the
+  upgraded coordinator.
+- A finished run's summary now reports the time until it finished. Before, the
+  elapsed time kept growing after the run ended.
+- The public repository is `skandvj/changesafety`. The old
+  `skandvj/changesafety-py` URL redirects.
 - Database migration `004_observability.sql` adds two columns. Run
   `changesafety migrate` before starting the upgraded coordinator.
 - `serve` now cleans up and exits normally on SIGTERM.

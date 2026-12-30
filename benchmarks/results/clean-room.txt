@@ -1,0 +1,18 @@
+# Clean-room install, macOS 26.5, Apple M3 Pro, Python 3.13.9
+# Prerequisites already installed: Python 3.13, Git. Network used for packages.
+# First run: pip cache warm from earlier installs on this machine.
+create venv               1.1 s
+upgrade pip               1.0 s
+install lock file         6.1 s
+install package           0.6 s
+quickstart                1.9 s
+total                    10.8 s
+quickstart exit code 0; Verdict: PASS
+# Second run: PIP_NO_CACHE_DIR=1, packages downloaded again.
+create venv               1.1 s
+upgrade pip               1.5 s
+install lock file        15.0 s
+install package           1.0 s
+quickstart                1.9 s
+total                    20.5 s
+quickstart exit code 0; Verdict: PASS

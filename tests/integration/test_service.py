@@ -66,3 +66,25 @@ def test_demo_with_separate_processes():
     res = subprocess.run([sys.executable, script], capture_output=True, text=True, timeout=120)
     assert res.returncode == 0, res.stdout + res.stderr
     assert "same run: True" in res.stdout
+
+
+def test_dashboard_reads(env):
+    c = client(env)
+    run = env.submit()
+    assert c.get("/v1/runs").status_code == 200
+    assert [r["run_id"] for r in c.get("/v1/runs?limit=5").json()] == [run]
+    assert c.get("/v1/runs?limit=0").status_code == 422
+    assert c.get("/v1/runs", headers={"Authorization": "x"}).status_code == 401
+    v = c.get(f"/v1/runs/{run}/view").json()
+    assert v["verdict"] is None
+    assert v["explanations"][0]["steps"][0].startswith("module:")
+    assert {t["state"] for t in v["tasks"]} == {"READY"}
+    env.drain()
+    v = c.get(f"/v1/runs/{run}/view").json()
+    doc = c.get(f"/v1/runs/{run}").json()
+    assert (v["verdict"], v["flags"]) == (doc["verdict"], doc["flags"])
+    tries = [a for t in v["tasks"] for a in t["attempts"]]
+    assert len(tries) == 2
+    assert all(a["duration_ms"] >= 0 and a["start_ms"] >= 0 for a in tries)
+    assert c.get("/v1/runs").json()[0]["verdict"] == "PASS"
+    assert c.get("/v1/runs/nope/view").status_code == 404

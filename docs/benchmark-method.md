@@ -130,3 +130,19 @@ worker with 4 slots in the same process.
 The local run ranges overlap (286-327 ms off, 296-334 ms on), so that
 difference is inconclusive. Throughput of no-op tasks fell about 6%. With real
 tests, execution time dominates. Network export was not measured.
+
+## First run
+
+`python scripts/clean_room.py`, raw output in `benchmarks/results/clean-room.txt`.
+The script copies the project into a new directory, creates a virtual
+environment, installs from the lock file, and runs `examples/quickstart.py`.
+Python 3.13 and Git were already installed.
+
+| Run | Install | Quickstart | Total |
+|---|---|---|---|
+| pip cache warm | 8.8 s | 1.9 s | 10.8 s |
+| `PIP_NO_CACHE_DIR=1` | 18.6 s | 1.9 s | 20.5 s |
+
+Both runs ended with PASS. One machine and one network. Installing Python or
+Git is not included.
+

@@ -180,3 +180,9 @@ Every layer reports through the `telemetry` facade. When enabled, an
 OpenTelemetry backend exports spans and metrics in the background. The
 coordinator emits its events after the database transaction commits. See
 [ADR 0015](adr/0015-observability.md).
+
+## Dashboard
+
+The optional dashboard renders pages on a local Next.js server. That server
+reads the coordinator's API with the token and passes artifacts through. See
+[ADR 0016](adr/0016-dashboard-and-setup.md).

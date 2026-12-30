@@ -3,7 +3,7 @@
 ## Reporting a vulnerability
 
 Please report vulnerabilities privately through
-[GitHub private vulnerability reporting](https://github.com/skandvj/changesafety-py/security/advisories/new).
+[GitHub private vulnerability reporting](https://github.com/skandvj/changesafety/security/advisories/new).
 Do not open a public issue.
 
 Include the affected commit, the steps to reproduce the problem, and its

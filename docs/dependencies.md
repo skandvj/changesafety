@@ -71,6 +71,16 @@ SDK and OTLP exporter are used only by the optional `telemetry` extra.
 | urllib3 | 2.8.1 | MIT |
 | uvicorn | 0.58.0 | BSD-3-Clause |
 
+## Dashboard packages
+
+The optional dashboard installs npm packages from
+`dashboard/package-lock.json`. They are not part of the Python package. On
+2026-12-29 the lock file held 92 packages: 42 Apache-2.0, 35 MIT, 10
+LGPL-3.0-or-later, 2 ISC, 1 BSD-3-Clause, 1 0BSD, and 1 CC-BY-4.0. The LGPL
+packages are prebuilt `libvips` binaries used by Next.js for images, and they
+are installed only for the matching platform. `npm audit` reported no known
+vulnerabilities.
+
 ## External tools
 
 These run as separate programs and are not distributed here.
@@ -81,6 +91,7 @@ These run as separate programs and are not distributed here.
 | PostgreSQL | Durable mode | PostgreSQL License |
 | Redis | Optional delivery | Depends on the version you install |
 | Docker | Resilience checks | Apache-2.0 (Docker Engine) |
+| Node.js and npm | Optional dashboard | MIT and Artistic-2.0 |
 
 ## Container images
 

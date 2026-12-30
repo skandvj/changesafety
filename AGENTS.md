@@ -38,6 +38,7 @@ Source is in `src/changesafety/`.
 | `remote/`, `dispatch/` | gRPC workers and work delivery |
 | `failspec/` | Resilience contracts and disposable fixtures |
 | `telemetry/` | Optional traces, metrics, and structured logs |
+| `dashboard/` | Optional read-only Next.js view of the API |
 | `evidence/`, `cli/` | Output formats and the command line |
 
 Read `docs/architecture.md`, `docs/invariants.md`, and `docs/threat-model.md`

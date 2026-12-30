@@ -71,6 +71,8 @@ All `/v1` routes need `Authorization: Bearer $CHANGESAFETY_API_TOKEN`.
 | `POST /v1/plans` | `{base, head, compare?}` |
 | `GET /v1/plans/{id}` | Stored plan |
 | `POST /v1/runs` | `{plan_id, trust_head?}` with `Idempotency-Key` header |
+| `GET /v1/runs?limit=N` | Newest runs first, 1 to 200, default 50 |
+| `GET /v1/runs/{id}/view` | Dashboard view (`changesafety.view/v1`) |
 | `GET /v1/runs/{id}` | Run record plus `run_state`, `task_states`, `attempts`, `events` |
 | `GET /v1/runs/{id}/summary` | Run summary (`changesafety.summary/v1`) |
 | `POST /v1/runs/{id}/cancel` | Cancel pending work and signal running tasks |
@@ -166,3 +168,8 @@ timings, and the verdict.
   gRPC `Assignment`, gRPC call metadata, and a Redis entry field.
 - The trace ID is the first 16 bytes of SHA-256 over `trace:RUN_ID`.
 - Metric names and labels are listed in the [observability guide](observability.md).
+
+`changesafety.view/v1` holds the stored `verdict`, `state`, and `flags`, the
+plan's `explanations`, `gaps`, `violations`, and `blockers`, and each task's
+state, reasons, cases, artifacts, and attempts with `queued_ms`, `start_ms`,
+and `duration_ms`.
