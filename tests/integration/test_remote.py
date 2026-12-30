@@ -604,10 +604,14 @@ def test_coordinator_crash_and_restart(cl, tmp_path):
 
 
 def test_demo():
-    res = subprocess.run([sys.executable, ROOT / "examples/remote_demo.py"],
+    res = subprocess.run([sys.executable, ROOT / "examples/remote_demo.py", "--telemetry"],
                          capture_output=True, text=True, timeout=150)  # fmt: skip
     assert res.returncode == 0, res.stdout + res.stderr
     assert "EXPIRED" in res.stdout
+    # Separate processes contributed to one trace, and both flushed on SIGTERM.
+    assert "(retry)" in res.stdout
+    assert "worker.attempt" in res.stdout
+    assert "Expired leases: 1" in res.stdout
 
 
 def test_final_failure_and_cleanup_flag(cl):

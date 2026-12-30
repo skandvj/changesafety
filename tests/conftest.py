@@ -24,3 +24,11 @@ def polyglot(repo):
 
     repo.files = polyglot_files()
     return repo
+
+
+@pytest.fixture
+def seen():
+    from tests.observe import capture
+
+    with capture() as c:
+        yield c

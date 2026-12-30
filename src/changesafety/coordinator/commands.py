@@ -6,6 +6,7 @@ import os
 import signal
 import threading
 
+from changesafety import telemetry as tel
 from changesafety.coordinator.service import Config, Coordinator, Worker
 from changesafety.errors import InputError
 from changesafety.executors.registry import all_executors, rechecks
@@ -39,6 +40,24 @@ def run(args: argparse.Namespace) -> int:
         store.close()
 
 
+def _sample(store: PgStore, stop: threading.Event, every: float = 10.0) -> None:
+    import psycopg
+
+    while True:
+        try:
+            g = store.gauges()
+            tel.record("tasks", g["ready"], state="READY")
+            tel.record("tasks", g["retry_wait"], state="RETRY_WAIT")
+            tel.record("tasks", g["leased"], state="LEASED")
+            tel.record("oldest_ready.age", g["oldest"])
+            tel.record("worker.capacity", g["capacity"])
+            tel.record("outbox.backlog", g["backlog"])
+        except psycopg.Error as exc:
+            tel.log.warning("cannot sample queue metrics: %s", exc)
+        if stop.wait(every):
+            return
+
+
 def _serve(args: argparse.Namespace, coord: Coordinator) -> int:
     if args.command == "serve":
         import uvicorn
@@ -70,9 +89,19 @@ def _serve(args: argparse.Namespace, coord: Coordinator) -> int:
             service = WorkerService(coord, enroll, rechecks=rechecks(),
                                     dispatch=dispatch)  # fmt: skip
             server = RemoteServer(service, args.grpc, tls=tls).start()
+        halt = threading.Event()
+        sampler = threading.Thread(target=_sample, args=(coord.store, halt), daemon=True)
+        if tel.enabled():
+            sampler.start()
+        # uvicorn re-raises SIGTERM after shutting down. Absorb it so cleanup runs.
+        previous = signal.signal(signal.SIGTERM, lambda *_: None)
         try:
             uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning")
         finally:
+            signal.signal(signal.SIGTERM, previous)
+            halt.set()
+            if sampler.is_alive():
+                sampler.join(6)
             if server:
                 server.stop()
         return 0

@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from changesafety import ANALYZER_VERSION, SCHEMA_VERSION
+from changesafety import telemetry as tel
 from changesafety.analysis.analyzers import (
     AnalyzerRegistry,
     Artifact,
@@ -111,7 +112,10 @@ def _load_side(
             sources.append(e)
             have.add(e.oid)
             budget -= e.size
-    snapshot, artifacts = assemble(manifest, tree, repo.read_blobs(sources), pairs, manifest_path)
+    blobs = repo.read_blobs(sources)
+    with tel.span("graph.build", side=name, files=len(tree)), \
+            tel.timed("graph_build.duration", side=name):  # fmt: skip
+        snapshot, artifacts = assemble(manifest, tree, blobs, pairs, manifest_path)
     return Side(
         name, commit, tree, entry.oid, manifest, snapshot,
         {m.path: m for m in snapshot.modules}, {a.path: a for a in artifacts},

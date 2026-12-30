@@ -15,6 +15,7 @@ from typing import Any, NoReturn
 
 import psycopg
 
+from changesafety import telemetry as tel
 from changesafety.coordinator.service import Coordinator, invalid_artifact
 from changesafety.dispatch.local import Dispatch
 from changesafety.errors import ChangeSafetyError, InputError, ToolError
@@ -178,6 +179,12 @@ class WorkerService:
             _fail(Code.PERMISSION_DENIED, "this attempt does not belong to the caller")
         return found
 
+    @staticmethod
+    def _trace(lease: Lease, ctx: Any) -> tel.TraceContext:
+        own = tel.attempt_context(lease.run_id, lease.position, lease.attempt)
+        sent = next((v for k, v in ctx.invocation_metadata() if k == "traceparent"), "")
+        return tel.within(sent, own)
+
     def _live(self, w: WorkerInfo, ref: Any) -> Lease:
         lease, _, live = self._attempt(w, ref)
         if not live:
@@ -235,9 +242,11 @@ class WorkerService:
         t, rev = plan["tasks"][lease.position], plan["inputs"]["head"]
         refusal = self.coord.refusal(plan, t)
         source = ("", b"")
+        up = tel.attempt_context(lease.run_id, lease.position, lease.attempt)
         if refusal is None:
             try:
-                source = self._source(rev)
+                with tel.span("source.prepare", up, kind="server"):
+                    source = self._source(rev)
             except InputError as exc:
                 refusal = ExecutionResult(Outcome.INFRA_FAILED, str(exc))
         if refusal is not None:
@@ -255,6 +264,7 @@ class WorkerService:
                 "environment", "allowed_skips")}),
             plan_id=plan["plan_id"], revision=rev, source_digest=source[0],
             source_bytes=len(source[1]),
+            traceparent=up.header() if tel.enabled() else "",
         ))  # fmt: skip
 
     def renew(self, ref: Any, ctx: Any) -> Any:
@@ -266,7 +276,9 @@ class WorkerService:
 
     def fetch(self, ref: Any, ctx: Any) -> Iterator[Any]:
         lease = self._live(self._worker(ctx), ref)
-        _, data = self._source(self.store.plan_for_run(lease.run_id)["inputs"]["head"])
+        with tel.span("rpc.fetch_source", self._trace(lease, ctx) if tel.enabled() else None,
+                      kind="server"):  # fmt: skip
+            _, data = self._source(self.store.plan_for_run(lease.run_id)["inputs"]["head"])
         for part in chunks(data):
             yield pb.Chunk(data=part)
 
@@ -284,11 +296,21 @@ class WorkerService:
                     raise InputError("unexpected upload message")
                 yield msg.data
 
-        self.artifacts.put(lease, a.name, a.digest, a.size, body())
+        with tel.span("rpc.upload_artifact", self._trace(lease, ctx) if tel.enabled() else None,
+                      kind="server", bytes=a.size):  # fmt: skip
+            self.artifacts.put(lease, a.name, a.digest, a.size, body())
         return a
 
     def complete(self, req: Any, ctx: Any) -> Any:
         lease, prior, live = self._attempt(self._worker(ctx), req.lease)
+        if not tel.observing():
+            return self._complete(req, lease, prior, live)
+        with tel.adopt(self._trace(lease, ctx), run_id=lease.run_id, task_id=lease.task_id,
+                       attempt=lease.attempt, worker_id=lease.worker), \
+                tel.span("rpc.complete", kind="server"):  # fmt: skip
+            return self._complete(req, lease, prior, live)
+
+    def _complete(self, req: Any, lease: Lease, prior: dict[str, Any] | None, live: bool) -> Any:
         if prior is None and not live:
             # Let the store record the rejection; nothing else is inspected.
             self.store.complete(lease, {})

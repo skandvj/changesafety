@@ -1,0 +1,14 @@
+# macOS-26.5-arm64-arm-64bit-Mach-O Python 3.13.9
+# 8 alternating trials, file export, 6 no-op tasks per run
+# local: mean of 5 runs per trial
+# coordinated: one gRPC worker with 4 slots, 30 queued runs per trial
+span_us          off  median=0.21 min=0.20 max=0.22
+span_us          on   median=15.60 min=12.90 max=19.12
+metric_us        off  median=0.11 min=0.11 max=0.12
+metric_us        on   median=4.73 min=4.62 max=5.49
+local_run_ms     off  median=298.47 min=286.35 max=326.58
+local_run_ms     on   median=310.65 min=295.71 max=334.32
+tasks_per_s      off  median=153.92 min=129.14 max=158.17
+tasks_per_s      on   median=144.79 min=137.59 max=147.92
+cpu_ms_per_task  off  median=12.97 min=12.46 max=13.71
+cpu_ms_per_task  on   median=13.33 min=13.15 max=13.75

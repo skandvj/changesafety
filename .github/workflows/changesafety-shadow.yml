@@ -44,6 +44,8 @@ jobs:
           python -m pytest -q
       - name: Shadow verification
         run: python examples/shadow_ci.py evidence
+      - name: Verdicts and exit codes
+        run: python examples/ci_verdicts.py evidence/verdicts
       - name: Keep evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

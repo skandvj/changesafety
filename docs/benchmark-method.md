@@ -111,3 +111,22 @@ workload as the delivery comparison.
 | Pool and wait | 6 / 9 ms | 201-211 | 2 |
 
 No errors. These are no-op tasks; with real tests, execution time dominates.
+
+## Telemetry overhead
+
+`python -m benchmarks.telemetry`, raw output in `benchmarks/results/telemetry.txt`.
+Eight trials per mode in alternating order, exporting to a local file. Each
+trial averaged 5 local runs and then ran 180 no-op tasks through one gRPC
+worker with 4 slots in the same process.
+
+| Measure (median) | Off | On |
+|---|---|---|
+| One span | 0.2 µs | 16 µs |
+| One metric update | 0.1 µs | 5 µs |
+| Local run | 298 ms | 311 ms |
+| Coordinated tasks/s | 154 | 145 |
+| CPU per coordinated task | 13.0 ms | 13.3 ms |
+
+The local run ranges overlap (286-327 ms off, 296-334 ms on), so that
+difference is inconclusive. Throughput of no-op tasks fell about 6%. With real
+tests, execution time dominates. Network export was not measured.

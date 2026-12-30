@@ -11,6 +11,7 @@ from collections.abc import Callable, Iterator, Mapping
 from pathlib import Path
 from typing import Any
 
+from changesafety import telemetry as tel
 from changesafety.errors import ChangeSafetyError, InputError, ToolError
 from changesafety.executors.contract import ExecutionResult, Outcome, TestExecutor
 from changesafety.executors.process import cancel_on
@@ -154,7 +155,9 @@ class RemoteWorker:
     ) -> Any:
         """Invoke an idempotent RPC, retrying ambiguous failures within a time budget."""
         end = time.monotonic() + (self.budget if budget is None else budget)
-        meta = (("authorization", f"Bearer {self.token}"),)
+        meta: tuple[tuple[str, str], ...] = (("authorization", f"Bearer {self.token}"),)
+        if tp := tel.current_header():
+            meta += (("traceparent", tp),)
         delay = 0.1
         while True:
             try:
@@ -211,9 +214,10 @@ class RemoteWorker:
                     raise InputError("source bundle is larger than announced")
             return bytes(buf)
 
-        data = self.call("FetchSource", a.lease, deadline=self.transfer, budget=self.lease,
-                         stream=collect)  # fmt: skip
-        src = unpack_source(data, a.source_digest)
+        with tel.span("source.fetch", kind="client", bytes=a.source_bytes):
+            data = self.call("FetchSource", a.lease, deadline=self.transfer, budget=self.lease,
+                             stream=collect)  # fmt: skip
+            src = unpack_source(data, a.source_digest)
         with self._lock:
             if len(self._cache) >= 2:
                 self._cache.clear()
@@ -226,7 +230,9 @@ class RemoteWorker:
             for c in chunks(data):
                 yield pb.UploadChunk(data=c)
 
-        got = self.call("UploadArtifact", parts, deadline=self.transfer, budget=self.lease)
+        with tel.span("artifact.upload", kind="client", bytes=len(data)), \
+                tel.timed("artifact_upload.duration"):  # fmt: skip
+            got = self.call("UploadArtifact", parts, deadline=self.transfer, budget=self.lease)
         if got.digest != art.digest:
             raise InputError("coordinator stored a different artifact")
 
@@ -306,17 +312,28 @@ class RemoteWorker:
             self._active[key] = lease
             if self._abandoning:
                 lease.abandon()
+        ref = a.lease
+        with tel.adopt(tel.parse(a.traceparent), run_id=ref.run_id, task_id=ref.task_id,
+                       attempt=ref.attempt, worker_id=self.id), \
+                tel.span("worker.attempt", run_id=ref.run_id, task_id=ref.task_id,
+                         attempt=ref.attempt, worker_id=self.id) as sp:  # fmt: skip
+            self._guarded(a, lease, key, sp)
+        return True
+
+    def _guarded(self, a: Any, lease: _Lease, key: int, sp: tel.Span) -> None:
         try:
             self._run(a, lease)
         except Unavailable as exc:
+            sp.fail("unavailable")
             log.warning("giving up on %s: %s", a.task.id, exc)
         except Rejected as exc:
-            log.warning("%s: %s", a.task.id, exc)
+            sp.fail(exc.code.name)
+            log.warning("attempt %s rejected: %s", a.task.id, exc,
+                        extra={"fields": {"code": exc.code.name}})  # fmt: skip
         finally:
             lease.close()
             with self._lock:
                 self._active.pop(key, None)
-        return True
 
     def _run(self, a: Any, lease: _Lease) -> None:
         started, clock = now(), time.monotonic()
@@ -342,9 +359,12 @@ class RemoteWorker:
         lease.close()
         if lease.lost:
             return
-        status = pb.CompleteReply.Status.Name(self.call("CompleteAttempt", req).status)
+        with tel.span("complete", kind="client", outcome=req.outcome):
+            status = pb.CompleteReply.Status.Name(self.call("CompleteAttempt", req).status)
         self.outcomes = [*self.outcomes[-99:], status]
-        log.info("%s %s -> %s", a.task.id, req.outcome, status)
+        log.info("%s %s -> %s", a.task.id, req.outcome, status,
+                 extra={"fields": {"event": "attempt_reported", "outcome": req.outcome,
+                                   "status": status}})  # fmt: skip
 
     # -- lifecycle --------------------------------------------------------
 
@@ -358,7 +378,7 @@ class RemoteWorker:
                 if waited and time.monotonic() - began >= waited * 0.8:
                     continue  # the server already waited for us
             except Unavailable as exc:
-                log.warning("%s", exc)
+                log.warning("coordinator unavailable: %s", exc)
             except Exception as exc:
                 errors.append(exc)
                 self.draining.set()

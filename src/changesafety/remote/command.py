@@ -29,7 +29,9 @@ def run(args: argparse.Namespace) -> int:
         signal.signal(sig, on_signal)
     try:
         w.register()
-        logging.info("registered as %s", w.id)
+        logging.getLogger("changesafety").info(
+            "registered as %s", w.id, extra={"fields": {"event": "registered", "worker_id": w.id}}
+        )
         w.serve()
     finally:
         w.close()

@@ -6,12 +6,14 @@ single task row and never wait for a run lock, so the two cannot deadlock.
 """
 
 import json
+import logging
 import threading
 import time
 import uuid
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
+from functools import partial
 from importlib import resources
 from pathlib import Path
 from typing import Any
@@ -21,6 +23,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Json
 from psycopg_pool import ConnectionPool
 
+from changesafety import telemetry as tel
 from changesafety.errors import InputError, ToolError
 from changesafety.evidence.canonical import digest
 from changesafety.executors.contract import ExecutionResult, Outcome
@@ -52,6 +55,23 @@ SELECT DISTINCT run_id FROM tasks
 WHERE state IN ('LEASED', 'RUNNING') AND lease_until <= clock_timestamp() LIMIT 100"""
 
 type Conn = psycopg.Connection[dict[str, Any]]
+
+
+_AGE = "extract(epoch FROM clock_timestamp() - {})::float8"
+
+
+def _attempt_ended(run: str, task: str, n: int, attempt: int, worker: str, executor: str,
+                   outcome: str, seconds: float) -> None:  # fmt: skip
+    tel.record("attempts", outcome=outcome, executor=executor)
+    prev = [tel.attempt_context(run, n, attempt - 1)] if attempt > 1 else []
+    bad = outcome if outcome in ("INFRA_FAILED", "TIMED_OUT", "EXPIRED") else ""
+    tel.past_span("attempt", tel.run_context(run), seconds, links=prev, error=bad,
+                  fixed=tel.attempt_context(run, n, attempt), run_id=run, task_id=task,
+                  attempt=attempt, worker_id=worker, executor=executor,
+                  outcome=outcome)  # fmt: skip
+    with tel.adopt(tel.attempt_context(run, n, attempt)):
+        tel.event("attempt_finished", run_id=run, task_id=task, attempt=attempt,
+                  worker_id=worker, outcome=outcome)  # fmt: skip
 
 
 class Conflict(InputError):
@@ -218,12 +238,19 @@ class PgStore:
         with self.conn() as c:
             with c.transaction():
                 self._local.hinted = False
+                self._local.later = []
                 yield c
                 self.failpoint(f"{name}:before_commit")
+            later, self._local.later = self._local.later, []
             if self._local.hinted:
                 self.ready.set()
                 self.wake()
             self.failpoint(f"{name}:after_commit")
+        for emit in later:  # only committed transitions are observed
+            tel.guard(emit)
+
+    def _later(self, emit: Callable[..., None], *args: Any, **kw: Any) -> None:
+        self._local.later.append(partial(emit, *args, **kw))
 
     # -- plans and runs ---------------------------------------------------
 
@@ -263,13 +290,17 @@ class PgStore:
         """Create a run once per key. `preset` holds results for tasks that will not run."""
         run = f"run-{uuid.uuid4().hex}"
         with self.tx("create_run") as c:
-            if not _exec(c, "INSERT INTO runs (run_id, plan_id, submission_key, request_digest) "
-                            "VALUES (%s, %s, %s, %s) ON CONFLICT (submission_key) DO NOTHING",
-                         run, plan["plan_id"], key, request):  # fmt: skip
+            if not _exec(c, "INSERT INTO runs (run_id, plan_id, submission_key, request_digest, "
+                            "trace_link) VALUES (%s, %s, %s, %s, %s) "
+                            "ON CONFLICT (submission_key) DO NOTHING",
+                         run, plan["plan_id"], key, request,
+                         tel.current_header() or None):  # fmt: skip
                 existing = self._existing(c, key, request)
                 assert existing
                 return existing
             _audit(c, run, None, "api", "run_created")
+            if tel.observing():
+                self._later(self._created, run, plan)
             for n, t in enumerate(plan["tasks"]):
                 _exec(c, "INSERT INTO tasks (run_id, task_id, position, state, max_attempts, "
                          "requires) VALUES (%s, %s, %s, 'BLOCKED', %s, %s)",
@@ -284,6 +315,12 @@ class PgStore:
                     )
             self._advance(c, run, plan)
         return run
+
+    @staticmethod
+    def _created(run: str, plan: dict[str, Any]) -> None:
+        with tel.adopt(tel.run_context(run)):
+            tel.event("run_created", run_id=run, plan_id=plan["plan_id"],
+                      tasks=len(plan["tasks"]))  # fmt: skip
 
     # -- internal transitions (caller holds the run lock) -----------------
 
@@ -343,8 +380,11 @@ class PgStore:
                "WHERE run_id = %s ORDER BY t.position", run)]  # fmt: skip
         if len(records) != len(plan["tasks"]):
             raise ToolError("run is missing evidence")
-        summary = summarize(plan, {r["task_id"]: result_from_record(r) for r in records}, records)
-        row = _one(c, "SELECT cancel_requested FROM runs WHERE run_id = %s", run)
+        with tel.adopt(tel.run_context(run)):
+            summary = summarize(plan, {r["task_id"]: result_from_record(r) for r in records},
+                                records)  # fmt: skip
+        row = _one(c, "SELECT cancel_requested, trace_link, " + _AGE.format("created_at")
+                   + " AS age FROM runs WHERE run_id = %s", run)  # fmt: skip
         assert row
         final = _RUN_STATE[summary["verdict"]]
         if row["cancel_requested"]:
@@ -356,10 +396,29 @@ class PgStore:
         _exec(c, "UPDATE runs SET state = %s, summary = %s, finished_at = clock_timestamp() "
                  "WHERE run_id = %s", final, Json(summary), run)  # fmt: skip
         _audit(c, run, None, "coordinator", f"run_{final}")
+        if tel.observing():
+            self._later(self._finished, run, plan["plan_id"], final, row["age"],
+                        row["trace_link"])  # fmt: skip
+            self._later(tel.coverage_gaps, summary["flags"])
+
+    @staticmethod
+    def _finished(run: str, plan_id: str, state: str, age: float, link: str | None) -> None:
+        tel.record("runs", state=state)
+        tel.record("run.duration", age, state=state)
+        up = tel.parse(link)
+        tel.past_span("run", None, age, fixed=tel.run_context(run), links=[up] if up else [],
+                      error=state if state == "ERROR" else "", run_id=run, plan_id=plan_id,
+                      state=state)  # fmt: skip
+        with tel.adopt(tel.run_context(run)):
+            tel.event("run_finished", run_id=run, state=state, duration_ms=round(age * 1000))
 
     def _retry_or_finish(self, c: Conn, run: dict[str, Any], t: dict[str, Any],
-                         rec: dict[str, Any]) -> None:  # fmt: skip
+                         rec: dict[str, Any], why: str = "infra") -> None:  # fmt: skip
         if t["attempts"] < t["max_attempts"] and not run["cancel_requested"]:
+            if tel.observing():
+                self._later(tel.record, "retries", reason=why)
+                self._later(tel.event, "retry_scheduled", run_id=t["run_id"],
+                            task_id=t["task_id"], attempt=t["attempts"], reason=why)  # fmt: skip
             delay = self.settings.backoff_seconds * 2 ** (t["attempts"] - 1)
             _exec(
                 c,
@@ -438,12 +497,27 @@ class PgStore:
             lease.run_id,
             lease.task_id,
         )
-        _exec(c, "INSERT INTO attempts (run_id, task_id, attempt_no, fencing_token, "
-                 "worker_id, request_id, delivery) VALUES (%s, %s, %s, %s, %s, %s, %s)",
-              lease.run_id, lease.task_id, lease.attempt, lease.token, worker,
-              request_id, delivery)  # fmt: skip
+        row = _one(c, "INSERT INTO attempts (run_id, task_id, attempt_no, fencing_token, "
+                      "worker_id, request_id, delivery, queued_ms) SELECT %s, %s, %s, %s, %s, "
+                      "%s, %s, least(greatest(extract(epoch FROM clock_timestamp() - ready_at) "
+                      "* 1000, 0), 2000000000)::integer FROM tasks "
+                      "WHERE run_id = %s AND task_id = %s RETURNING queued_ms",
+                   lease.run_id, lease.task_id, lease.attempt, lease.token, worker,
+                   request_id, delivery, lease.run_id, lease.task_id)  # fmt: skip
         _audit(c, lease.run_id, lease.task_id, worker, "task_LEASED", f"token {lease.token}")
+        if tel.observing() and row:
+            self._later(self._leased, lease, row["queued_ms"] / 1000, bool(delivery))
         return lease
+
+    @staticmethod
+    def _leased(lease: Lease, waited: float, hinted: bool) -> None:
+        tel.record("dispatch.lag", waited)
+        ids: dict[str, Any] = {"run_id": lease.run_id, "task_id": lease.task_id,
+                               "attempt": lease.attempt, "worker_id": lease.worker}  # fmt: skip
+        tel.past_span("queue.wait", tel.run_context(lease.run_id), waited,
+                      via="stream" if hinted else "database", **ids)  # fmt: skip
+        with tel.adopt(tel.attempt_context(lease.run_id, lease.position, lease.attempt)):
+            tel.event("task_leased", queued_ms=round(waited * 1000), **ids)
 
     @staticmethod
     def _held(c: Conn, lease: Lease) -> dict[str, Any] | None:
@@ -476,7 +550,8 @@ class PgStore:
             _one(c, "SELECT 1 FROM tasks WHERE run_id = %s AND task_id = %s FOR UPDATE",
                  lease.run_id, lease.task_id)  # fmt: skip
             key = (lease.run_id, lease.task_id, lease.attempt)
-            prior = _one(c, "SELECT result_digest FROM attempts WHERE run_id = %s AND task_id = %s "
+            prior = _one(c, "SELECT result_digest, " + _AGE.format("started_at") + " AS age "
+                            "FROM attempts WHERE run_id = %s AND task_id = %s "
                             "AND attempt_no = %s AND fencing_token = %s AND worker_id = %s",
                          *key, lease.token, lease.worker)  # fmt: skip
             # A replay of an accepted result succeeds even after the lease ended.
@@ -484,11 +559,13 @@ class PgStore:
                 if prior["result_digest"] == d:
                     return "duplicate"
                 _audit(c, lease.run_id, lease.task_id, lease.worker, "conflict_rejected")
+                self._rejected(lease, "conflict")
                 return "rejected"
             t = self._held(c, lease)
             if t is None or t["attempts"] != lease.attempt:
                 _audit(c, lease.run_id, lease.task_id, lease.worker, "stale_rejected",
                        f"token {lease.token}")  # fmt: skip
+                self._rejected(lease, "stale")
                 return "rejected"
             plan = self._plan(c, run["plan_id"])
             spec = plan["tasks"][t["position"]]
@@ -503,12 +580,24 @@ class PgStore:
                      "result_digest = %s, result = %s "
                      "WHERE run_id = %s AND task_id = %s AND attempt_no = %s",
                   str(outcome), d, Json(rec), *key)  # fmt: skip
+            if tel.observing():
+                self._later(_attempt_ended, lease.run_id, lease.task_id, lease.position,
+                            lease.attempt, lease.worker, spec["executor"], str(outcome),
+                            prior["age"] if prior else 0.0)  # fmt: skip
+                if spec["executor"] == "failspec":
+                    self._later(tel.fault_assertions, rec["cases"])
             if outcome == Outcome.INFRA_FAILED and not rec.get("final"):
                 self._retry_or_finish(c, run, t, rec)
             else:
                 self._finish(c, lease.run_id, lease.task_id, lease.attempt, rec)
             self._advance(c, lease.run_id, plan)
             return "accepted"
+
+    def _rejected(self, lease: Lease, why: str) -> None:
+        if tel.observing():
+            self._later(tel.record, "rejected_completions", reason=why)
+            self._later(tel.event, "completion_rejected", logging.WARNING, run_id=lease.run_id,
+                        task_id=lease.task_id, attempt=lease.attempt, reason=why)  # fmt: skip
 
     def find_attempt(self, run: str, task: str, attempt: int, token: int,
                      worker: str) -> tuple[Lease, dict[str, Any] | None, bool] | None:  # fmt: skip
@@ -606,14 +695,26 @@ class PgStore:
                                   "('LEASED', 'RUNNING') AND lease_until <= clock_timestamp() "
                                   "ORDER BY position FOR UPDATE", run_id)  # fmt: skip
                 for t in expired:
-                    _exec(
+                    gone = _one(
                         c,
                         "UPDATE attempts SET finished_at = clock_timestamp(), outcome = 'EXPIRED' "
-                        "WHERE run_id = %s AND task_id = %s AND attempt_no = %s",
+                        "WHERE run_id = %s AND task_id = %s AND attempt_no = %s RETURNING "
+                        + _AGE.format("started_at")
+                        + " AS held, "
+                        + _AGE.format("%s::timestamptz")
+                        + " AS late",
                         run_id,
                         t["task_id"],
                         t["attempts"],
+                        t["lease_until"],
                     )
+                    if tel.observing() and gone:
+                        self._later(tel.record, "lease_expirations")
+                        self._later(tel.record, "recovery.delay", gone["late"])
+                        self._later(_attempt_ended, run_id, t["task_id"], t["position"],
+                                    t["attempts"], t["lease_owner"],
+                                    plan["tasks"][t["position"]]["executor"], "EXPIRED",
+                                    gone["held"])  # fmt: skip
                     _exec(
                         c,
                         "UPDATE tasks SET fencing_token = fencing_token + 1 "
@@ -629,7 +730,7 @@ class PgStore:
                     else:
                         rec = _synthetic(plan, run_id, t["position"], Outcome.INFRA_FAILED,
                                          "lease expired")  # fmt: skip
-                        self._retry_or_finish(c, run, t, rec)
+                        self._retry_or_finish(c, run, t, rec, "expired")
                     count += 1
                 if expired:
                     self._advance(c, run_id, plan)
@@ -702,6 +803,35 @@ class PgStore:
             doc["finished_at"] = end.isoformat()
             doc["duration_ms"] = round((end - run["created_at"]).total_seconds() * 1000)
         return doc
+
+    def timings(self, run_id: str) -> dict[str, Any]:
+        """Per-attempt timing and the run's age, for the run summary."""
+        with self.conn() as c:
+            run = _one(c, "SELECT " + _AGE.format("created_at")
+                       + " AS age FROM runs WHERE run_id = %s", run_id)  # fmt: skip
+            if run is None:
+                raise NotFound("unknown run")
+            rows = _all(c, "SELECT task_id, attempt_no, worker_id, outcome, queued_ms, "
+                           "round(extract(epoch FROM coalesce(finished_at, clock_timestamp()) "
+                           "- started_at) * 1000)::bigint AS duration_ms FROM attempts "
+                           "WHERE run_id = %s ORDER BY started_at, attempt_no", run_id)  # fmt: skip
+        return {"elapsed_ms": round(run["age"] * 1000),
+                "attempts": rows}  # fmt: skip
+
+    def gauges(self) -> dict[str, float]:
+        """Current queue state. Task and outbox counts use partial indexes."""
+        with self.conn() as c:
+            r = _one(c, """SELECT
+                (SELECT count(*) FROM tasks WHERE state = 'READY') AS ready,
+                (SELECT count(*) FROM tasks WHERE state = 'RETRY_WAIT') AS retry_wait,
+                (SELECT count(*) FROM tasks WHERE state IN ('LEASED', 'RUNNING')) AS leased,
+                (SELECT coalesce(extract(epoch FROM clock_timestamp() - min(ready_at)), 0)
+                   FROM tasks WHERE state = 'READY') AS oldest,
+                (SELECT coalesce(sum(max_concurrency), 0) FROM workers WHERE state = 'ACTIVE'
+                   AND last_seen > clock_timestamp() - make_interval(secs => %s)) AS capacity,
+                (SELECT count(*) FROM outbox WHERE published_at IS NULL) AS backlog""",
+                     max(self.settings.lease_seconds, 30))  # fmt: skip
+        return {k: float(v) for k, v in (r or {}).items()}
 
     def counts(self) -> dict[str, dict[str, int]]:
         with self.conn() as c:

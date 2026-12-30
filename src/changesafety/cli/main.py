@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import NoReturn
 
 from changesafety import ANALYZER_VERSION
+from changesafety import telemetry as tel
 from changesafety.analysis.manifest import DEFAULT_MANIFEST_PATH
 from changesafety.analysis.pipeline import COMPARE_MODES, analyze
 from changesafety.errors import ChangeSafetyError, InputError
@@ -40,6 +41,18 @@ def build_parser() -> argparse.ArgumentParser:
     a.add_argument("--format", choices=("text", "json"), default="text")
     a.add_argument("--include-graph", action="store_true", help="add full graphs to JSON output")
 
+    def observed(p: argparse.ArgumentParser, logs: bool = False) -> None:
+        p.add_argument(
+            "--telemetry",
+            metavar="TARGET",
+            help="export traces and metrics: off, file:PATH, otlp, or "
+            "otlp:http://HOST:4318 (default: $CHANGESAFETY_TELEMETRY or off)",
+        )
+        if logs:
+            p.add_argument("--log-format", choices=("text", "json"))
+
+    observed(a)
+
     def common(
         name: str, help_: str, revs: bool = True, state: bool = True
     ) -> argparse.ArgumentParser:
@@ -56,13 +69,23 @@ def build_parser() -> argparse.ArgumentParser:
         return p
 
     common("approval-template", "print a draft approval policy for review", state=False)
-    common("plan", "build a dry-run verification plan").add_argument("--approval", type=Path)
+    pl = common("plan", "build a dry-run verification plan")
+    pl.add_argument("--approval", type=Path)
+    observed(pl)
     v = common("verify", "execute a plan in trusted local subprocesses", revs=False)
     v.add_argument("--plan", required=True)
     v.add_argument("--local", action="store_true", required=True)
     v.add_argument("--approval", type=Path, required=True)
     v.add_argument("--trust-head", help="full commit id you attest is trusted")
+    observed(v)
     common("report", "show a stored run", revs=False).add_argument("run_id")
+    sm = common("summary", "show progress, timing, and retries of a run", revs=False)
+    sm.add_argument("run_id")
+    sm.add_argument(
+        "--coordinator", metavar="URL", help="ask a coordinator (CHANGESAFETY_API_TOKEN)"
+    )
+    sm.add_argument("--wait", type=_positive, metavar="SECONDS",
+                    help="wait up to this long for the run to finish")  # fmt: skip
     f = sub.add_parser("failspec", help="inspect contracts and manage FailSpec fixtures")
     fs = f.add_subparsers(dest="action", required=True)
     fs.add_parser("check", help="validate a contract and print its digest").add_argument(
@@ -80,6 +103,7 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--lease-seconds", type=_positive, default=30)
         p.add_argument("--max-attempts", type=_positive, default=3)
         p.add_argument("--db-pool", type=_positive, help="maximum database connections")
+        observed(p, logs=True)
         if name == "serve":
             p.add_argument("--port", type=_positive, default=8765)
             p.add_argument("--grpc", metavar="HOST:PORT", help="also accept remote workers")
@@ -95,6 +119,7 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--concurrency", type=_positive, default=1)
     r.add_argument("--drain-seconds", type=_positive, default=300)
     r.add_argument("--ca", type=Path, help="CA certificate; enables TLS")
+    observed(r, logs=True)
     return parser
 
 
@@ -153,8 +178,9 @@ def _verification(args: argparse.Namespace) -> int:
         return EXIT_CODES[Verdict(doc["verdict"])] if "verdict" in doc else 2
     approval = load_approval(args.approval, args.repo) if args.approval else None
     if args.command == "plan":
-        doc, _ = make_plan(args.repo, args.base, args.head, approval, all_executors(),
-                           compare=args.compare, manifest_path=args.manifest)  # fmt: skip
+        with tel.span("plan", root=True):
+            doc, _ = make_plan(args.repo, args.base, args.head, approval, all_executors(),
+                               compare=args.compare, manifest_path=args.manifest)  # fmt: skip
         store.put_plan(doc)
         print(NOTICE, file=sys.stderr)
         sys.stdout.write(pretty(doc) if args.format == "json" else render_plan(doc))
@@ -164,12 +190,38 @@ def _verification(args: argparse.Namespace) -> int:
     return EXIT_CODES[Verdict(doc["verdict"])]
 
 
+_SERVICES = {"serve": "changesafety-coordinator", "worker": "changesafety-worker",
+             "remote-worker": "changesafety-worker"}  # fmt: skip
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     if args.command == "analyze" and args.include_graph and args.format != "json":
         parser.error("--include-graph requires --format json")
     try:
+        if hasattr(args, "telemetry"):
+            from changesafety.telemetry.setup import configured
+
+            service = _SERVICES.get(args.command, "changesafety")
+            with configured(args.telemetry, service, getattr(args, "log_format", "text")):
+                return _dispatch(args)
+        return _dispatch(args)
+    except ChangeSafetyError as exc:
+        print(f"changesafety: {exc.kind}: {safe(exc)}", file=sys.stderr)
+        return exc.exit_code
+    except Exception as exc:
+        # An uncaught traceback would exit 1, which is reserved for FAIL.
+        print(f"changesafety: tool_error: {type(exc).__name__}: {safe(exc)}", file=sys.stderr)
+        return ChangeSafetyError.exit_code
+
+
+def _dispatch(args: argparse.Namespace) -> int:
+    try:
+        if args.command == "summary":
+            from changesafety.cli import summary
+
+            return summary.run(args)
         if args.command == "failspec":
             return _failspec(args)
         if args.command == "remote-worker":
@@ -186,14 +238,15 @@ def main(argv: Sequence[str] | None = None) -> int:
             return commands.run(args)
         if args.command != "analyze":
             return _verification(args)
-        report = analyze(
-            args.repo,
-            args.base,
-            args.head,
-            compare=args.compare,
-            manifest_path=args.manifest,
-            include_graph=args.include_graph,
-        )
+        with tel.span("analyze", root=True):
+            report = analyze(
+                args.repo,
+                args.base,
+                args.head,
+                compare=args.compare,
+                manifest_path=args.manifest,
+                include_graph=args.include_graph,
+            )
     except ChangeSafetyError as exc:
         print(f"changesafety: {exc.kind}: {safe(exc)}", file=sys.stderr)
         return exc.exit_code

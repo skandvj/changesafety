@@ -14,7 +14,8 @@ Licenses are taken from package metadata. On 2026-12-29 PyPI listed no known
 vulnerabilities for these versions.
 
 The core install needs only PyYAML and pytest. psycopg and psycopg-pool
-(LGPL-3.0) are used only by the optional `server` extra.
+(LGPL-3.0) are used only by the optional `server` extra. The OpenTelemetry
+SDK and OTLP exporter are used only by the optional `telemetry` extra.
 
 | Package | Version | License |
 |---|---|---|
@@ -23,8 +24,10 @@ The core install needs only PyYAML and pytest. psycopg and psycopg-pool
 | anyio | 4.17.0 | MIT |
 | ast_serialize | 0.13.1 | MIT |
 | certifi | 2026.11.20 | MPL-2.0 |
+| charset-normalizer | 3.5.3 | MIT |
 | click | 8.5.1 | BSD-3-Clause |
 | fastapi | 0.170.4 | MIT |
+| googleapis-common-protos | 1.76.0 | Apache-2.0 |
 | grpcio | 1.86.1 | Apache-2.0 |
 | grpcio-tools | 1.86.1 | Apache-2.0 |
 | h11 | 0.16.0 | MIT |
@@ -37,6 +40,13 @@ The core install needs only PyYAML and pytest. psycopg and psycopg-pool
 | mypy | 2.5.0 | MIT |
 | mypy_extensions | 1.2.0 | MIT |
 | opentelemetry-api | 1.46.2 | Apache-2.0 |
+| opentelemetry-exporter-http-transport | 0.67b2 | Apache-2.0 |
+| opentelemetry-exporter-otlp-common | 0.67b2 | Apache-2.0 |
+| opentelemetry-exporter-otlp-proto-common | 1.46.2 | Apache-2.0 |
+| opentelemetry-exporter-otlp-proto-http | 1.46.2 | Apache-2.0 |
+| opentelemetry-proto | 1.46.2 | Apache-2.0 |
+| opentelemetry-sdk | 1.46.2 | Apache-2.0 |
+| opentelemetry-semantic-conventions | 0.67b2 | Apache-2.0 |
 | packaging | 26.4 | Apache-2.0 OR BSD-2-Clause |
 | pathspec | 1.1.1 | MPL-2.0 |
 | pluggy | 1.7.0 | MIT |
@@ -50,6 +60,7 @@ The core install needs only PyYAML and pytest. psycopg and psycopg-pool
 | pytest | 9.2.0 | MIT |
 | PyYAML | 6.0.5 | MIT |
 | redis | 8.2.1 | MIT |
+| requests | 2.34.2 | Apache-2.0 |
 | ruff | 0.17.8 | MIT |
 | setuptools | 84.2.1 | MIT |
 | sortedcontainers | 2.4.0 | Apache-2.0 |
@@ -57,6 +68,7 @@ The core install needs only PyYAML and pytest. psycopg and psycopg-pool
 | types-PyYAML | 6.0.12.20261229 | Apache-2.0 |
 | typing-inspection | 0.4.5 | MIT |
 | typing_extensions | 4.16.0 | PSF-2.0 |
+| urllib3 | 2.8.1 | MIT |
 | uvicorn | 0.58.0 | BSD-3-Clause |
 
 ## External tools

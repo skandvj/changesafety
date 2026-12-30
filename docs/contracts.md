@@ -72,6 +72,7 @@ All `/v1` routes need `Authorization: Bearer $CHANGESAFETY_API_TOKEN`.
 | `GET /v1/plans/{id}` | Stored plan |
 | `POST /v1/runs` | `{plan_id, trust_head?}` with `Idempotency-Key` header |
 | `GET /v1/runs/{id}` | Run record plus `run_state`, `task_states`, `attempts`, `events` |
+| `GET /v1/runs/{id}/summary` | Run summary (`changesafety.summary/v1`) |
 | `POST /v1/runs/{id}/cancel` | Cancel pending work and signal running tasks |
 | `GET /v1/runs/{id}/junit` | JUnit XML of a finished run |
 | `GET /v1/metrics` | Counts by state, plus `db_pool` and `dispatch` (Redis) sections when enabled |
@@ -123,7 +124,8 @@ attempt, 32 concurrent tasks per worker, 600 s maximum deadline.
 Enable with `serve --grpc ... --redis` and `CHANGESAFETY_REDIS_URL`.
 
 - Stream `changesafety:ready`, consumer group `workers`, one consumer per
-  worker ID. Entries hold only `run` and `task`.
+  worker ID. Entries hold only `run` and `task`, plus `traceparent` when
+  telemetry is on.
 - The `dispatch` section of `/v1/metrics` has `degraded`, `outbox_backlog`,
   and counters such as `published`, `delivered`, `stale`, `reclaimed`, and
   `fallback_polls`.
@@ -152,3 +154,15 @@ The `greenhouse-service` fixture starts `src/greenhouse/service.py` on port
 
 Evidence is `failspec.json`: the contract, environment, every response, phase
 timings, and the verdict.
+
+## Observability
+
+- `changesafety.summary/v1` holds `run_id`, `plan_id`, `state`, `verdict`,
+  `elapsed_ms`, `progress`, `queue_ms`, `execution_ms`, `attempts`, `retries`,
+  `expired_leases`, `rejected_completions`, `coverage`, `faults`, `tasks`,
+  `flags`, and `trace_id`. `verdict` is null until the run ends. `queue_ms` is
+  null for local runs.
+- Trace context is a W3C `traceparent`: an HTTP request header, field 7 of the
+  gRPC `Assignment`, gRPC call metadata, and a Redis entry field.
+- The trace ID is the first 16 bytes of SHA-256 over `trace:RUN_ID`.
+- Metric names and labels are listed in the [observability guide](observability.md).

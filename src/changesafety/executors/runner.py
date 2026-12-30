@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from changesafety import telemetry as tel
 from changesafety.analysis.pipeline import Analysis
 from changesafety.errors import ChangeSafetyError, InputError
 from changesafety.evidence.canonical import digest, to_jsonable
@@ -116,8 +117,13 @@ def execute_task(
     with tempfile.TemporaryDirectory(prefix="cs-work-", ignore_cleanup_errors=True) as tmp:
         work = Path(tmp).resolve()
         try:
-            materialize(tree, blobs, work)
-            return executors[t["executor"]].execute(spec, work, out)
+            with tel.span("checkout", files=len(tree)):
+                materialize(tree, blobs, work)
+            with tel.span("execute", executor=t["executor"]) as sp, \
+                    tel.timed("execution.duration", executor=t["executor"]):  # fmt: skip
+                res = executors[t["executor"]].execute(spec, work, out)
+                sp.set(outcome=str(res.outcome), cases=len(res.cases))
+                return res
         except Exception as exc:
             return ExecutionResult(Outcome.INFRA_FAILED, f"{type(exc).__name__}: {exc}")
 
@@ -164,9 +170,11 @@ def result_from_record(rec: Mapping[str, Any]) -> ExecutionResult:
 def summarize(
     plan: dict[str, Any], results: Mapping[str, ExecutionResult], records: list[dict[str, Any]]
 ) -> dict[str, Any]:
-    decision = evaluate(
-        plan, {k: Evidence(v.outcome, v.cases, v.cleanup_failed) for k, v in results.items()}
-    )
+    with tel.span("policy.evaluate") as sp:
+        decision = evaluate(
+            plan, {k: Evidence(v.outcome, v.cases, v.cleanup_failed) for k, v in results.items()}
+        )
+        sp.set(verdict=str(decision.verdict), flags=len(decision.flags))
     return {
         "state": "FINISHED",
         "verdict": str(decision.verdict),
@@ -183,12 +191,44 @@ def verify(
     repo_path: Path, plan_id: str, approval: Approval | None, store: LocalStore,
     executors: Mapping[str, TestExecutor], *, trust_head: str | None = None,
 ) -> dict[str, Any]:  # fmt: skip
+    run_id = f"run-{uuid.uuid4().hex}"
+    if not tel.observing():
+        return _verify(run_id, repo_path, plan_id, approval, store, executors, trust_head)
+    ctx, t0 = tel.run_context(run_id), time.monotonic()
+    error, verdict = "", ""
+    try:
+        with tel.adopt(ctx, run_id=run_id):
+            run = _verify(run_id, repo_path, plan_id, approval, store, executors, trust_head)
+            verdict = run["verdict"]
+            tel.event("run_finished", verdict=verdict)
+    except Exception as exc:
+        error = tel.error_kind(exc)
+        raise
+    finally:
+        took = time.monotonic() - t0
+        tel.past_span("run", None, took, fixed=ctx, error=error or ("ERROR" if verdict == "ERROR"
+                      else ""), run_id=run_id, verdict=verdict)  # fmt: skip
+    state = {"PASS": "PASSED", "FAIL": "FAILED"}.get(verdict, verdict)  # same as the coordinator
+    tel.record("runs", state=state)
+    tel.record("run.duration", took, state=state)
+    tel.coverage_gaps(run["flags"])
+    for t in run["tasks"]:
+        if t["attempt"]:
+            tel.record("attempts", outcome=t["outcome"], executor=t["executor"])
+            if t["executor"] == "failspec":
+                tel.fault_assertions(t["cases"])
+    return run
+
+
+def _verify(
+    run_id: str, repo_path: Path, plan_id: str, approval: Approval | None, store: LocalStore,
+    executors: Mapping[str, TestExecutor], trust_head: str | None,
+) -> dict[str, Any]:  # fmt: skip
     plan, analysis = revalidate(repo_path, store.get_plan(plan_id), approval, executors)
 
     head = plan["inputs"]["head"]
     repo = GitRepo(repo_path)
     refusal = distrust(repo, approval, head, trust_head)
-    run_id = f"run-{uuid.uuid4().hex}"
     run_dir = store.run_dir(run_id)
     run_dir.mkdir(parents=True)
     run: dict[str, Any] = {
@@ -225,7 +265,12 @@ def verify(
             res = ExecutionResult(Outcome.SKIPPED, f"prerequisite did not succeed: {failed_pre[0]}")
         else:
             attempted = True
-            res = execute_task(t, executors, analysis.head.tree, blobs, run_dir / rel)
+            with tel.span("attempt", run_id=run_id, task_id=t["id"], attempt=1,
+                          executor=t["executor"]) as sp:  # fmt: skip
+                res = execute_task(t, executors, analysis.head.tree, blobs, run_dir / rel)
+                sp.set(outcome=str(res.outcome))
+                if res.outcome in (Outcome.INFRA_FAILED, Outcome.TIMED_OUT):
+                    sp.fail(str(res.outcome))
         results[t["id"]] = res
         run["tasks"].append(task_record(t, res, run_id, head, n, 1 if attempted else 0,
                                         started, clock, run_dir, rel))  # fmt: skip

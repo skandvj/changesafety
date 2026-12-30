@@ -70,6 +70,7 @@ Replace `<PLAN_ID>` and `<RUN_ID>` with the values printed by `plan` and
 | `plan` | Dry-run plan, stored for later |
 | `verify --local` | Execute a plan |
 | `report` | Show a stored run |
+| `summary` | Progress, timing, and retries of a run |
 | `migrate`, `serve`, `worker` | Durable mode |
 | `remote-worker` | Run checks for a coordinator over gRPC |
 | `failspec check`, `pull`, `quarantine`, `release` | Manage resilience checks |
@@ -145,6 +146,19 @@ python examples/failspec_demo.py
 python examples/failspec_demo.py --break cache   # or --break store
 ```
 
+## Observability and CI
+
+```sh
+changesafety summary <RUN_ID> --repo /tmp/greenhouse-demo
+python examples/remote_demo.py --telemetry
+python examples/ci_verdicts.py /tmp/cs-verdicts
+```
+
+`summary` needs no setup. Traces and metrics are optional and go only where
+you send them, such as a local file or an OpenTelemetry backend.
+`--log-format json` gives structured logs. The [observability guide](docs/observability.md)
+covers setup, metric names, and handling each exit code in CI.
+
 ## Limitations
 
 - Python is the only language analyzed, and pytest is the only test runner.
@@ -157,7 +171,7 @@ python examples/failspec_demo.py --break cache   # or --break store
   and listens only on localhost.
 - Remote workers are trusted and have been tested only on a single machine.
 - Resilience checks support one built-in fixture with a fixed interface.
-- Stored runs are not cleaned up automatically.
+- Stored runs and telemetry files are not cleaned up automatically.
 
 The [threat model](docs/threat-model.md) and [ADRs](docs/adr/) have details.
 
@@ -166,6 +180,7 @@ The [threat model](docs/threat-model.md) and [ADRs](docs/adr/) have details.
 [Architecture](docs/architecture.md) ·
 [Graph semantics](docs/graph-semantics.md) · [Reference](docs/reference.md) ·
 [Contracts](docs/contracts.md) · [Invariants](docs/invariants.md) ·
+[Observability](docs/observability.md) ·
 [Threat model](docs/threat-model.md) · [Benchmarks](docs/benchmark-method.md) ·
 [ADRs](docs/adr/) · [Dependencies](docs/dependencies.md) · [Changelog](CHANGELOG.md)
 

@@ -275,7 +275,8 @@ def test_cli_with_redis():
     from pathlib import Path
 
     demo = Path(__file__).parents[2] / "examples/remote_demo.py"
-    res = subprocess.run([sys.executable, demo, "1", "--redis"], capture_output=True,
+    res = subprocess.run([sys.executable, demo, "1", "--redis", "--telemetry"], capture_output=True,
                          text=True, timeout=120)  # fmt: skip
     assert res.returncode == 0, res.stdout + res.stderr
     assert "6 tasks delivered" in res.stdout
+    assert "dispatch.consume" in res.stdout

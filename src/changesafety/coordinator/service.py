@@ -12,6 +12,7 @@ from typing import Any
 
 import psycopg
 
+from changesafety import telemetry as tel
 from changesafety.errors import ChangeSafetyError, ConfigError, InputError
 from changesafety.evidence.canonical import digest
 from changesafety.executors.checkout import load_tree
@@ -58,12 +59,23 @@ class Coordinator:
         self.cfg, self.store, self.executors = cfg, store, executors
 
     def create_plan(self, base: str, head: str, compare: str = "direct") -> dict[str, Any]:
+        with tel.span("plan.create"):
+            return self._create_plan(base, head, compare)
+
+    def _create_plan(self, base: str, head: str, compare: str) -> dict[str, Any]:
         plan, _ = make_plan(self.cfg.repo, base, head, self.cfg.load(), self.executors,
                             compare=compare)  # fmt: skip
         self.store.put_plan(plan)
         return plan
 
     def submit(self, plan_id: str, key: str, trust_head: str | None) -> str:
+        with tel.span("run.submit", root=tel.current() is None) as sp:
+            run = self._submit(plan_id, key, trust_head)
+            sp.set(run_id=run)
+            sp.link(tel.run_context(run))
+            return run
+
+    def _submit(self, plan_id: str, key: str, trust_head: str | None) -> str:
         request = digest({"plan_id": plan_id, "trust_head": trust_head})
         if existing := self.store.find_submission(key, request):
             return existing
@@ -89,6 +101,14 @@ class Coordinator:
 
     def complete(self, lease: Lease, rec: dict[str, Any]) -> str:
         """Accept a result only if its artifacts exist and match their digests."""
+        with tel.span("artifacts.verify", count=len(rec["artifacts"])) as sp:
+            checked = self._checked(lease, rec)
+            if checked is not rec:
+                sp.fail("invalid_artifact")
+            rec = checked
+        return self.store.complete(lease, rec)
+
+    def _checked(self, lease: Lease, rec: dict[str, Any]) -> dict[str, Any]:
         root = (self.cfg.state_dir / "runs" / lease.run_id).resolve()
         prefix = f"tasks/{lease.position:04d}/{lease.attempt}/"
         for a in rec["artifacts"]:
@@ -100,9 +120,8 @@ class Coordinator:
                 and "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest() == a["digest"]
             )
             if not ok:
-                rec = invalid_artifact(rec, a["path"])
-                break
-        return self.store.complete(lease, rec)
+                return invalid_artifact(rec, a["path"])
+        return rec
 
     def refusal(self, plan: dict[str, Any], task: dict[str, Any]) -> ExecutionResult | None:
         """Why a leased task must not run now, if anything."""
@@ -133,7 +152,8 @@ class Worker:
         try:
             if refused := self.coord.refusal(plan, task):
                 return refused
-            tree, blobs = self.coord.source(plan["inputs"]["head"])
+            with tel.span("source.load"):
+                tree, blobs = self.coord.source(plan["inputs"]["head"])
             return execute_task(task, self.coord.executors, tree, blobs, out)
         except ChangeSafetyError as exc:
             return ExecutionResult(Outcome.INFRA_FAILED, str(exc))
@@ -144,6 +164,13 @@ class Worker:
         lease = store.claim(self.id)
         if lease is None:
             return False
+        with tel.adopt(tel.attempt_context(lease.run_id, lease.position, lease.attempt),
+                       run_id=lease.run_id, task_id=lease.task_id, attempt=lease.attempt,
+                       worker_id=self.id), tel.span("worker.attempt"):  # fmt: skip
+            return self._work(lease)
+
+    def _work(self, lease: Lease) -> bool:
+        store = self.coord.store
         plan = store.plan_for_run(lease.run_id)
         task = plan["tasks"][lease.position]
         run_dir = self.coord.cfg.state_dir / "runs" / lease.run_id

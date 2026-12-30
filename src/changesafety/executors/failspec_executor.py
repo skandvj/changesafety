@@ -9,7 +9,9 @@ import sys
 import time
 from collections.abc import Callable, Mapping
 from pathlib import Path
+from typing import Any
 
+from changesafety import telemetry as tel
 from changesafety.errors import ConfigError, InputError
 from changesafety.executors.contract import ExecutionResult, Outcome, TaskSpec
 from changesafety.executors.process import cancel_event
@@ -73,8 +75,11 @@ class FailSpecExecutor:
 
         env = {"python": platform.python_version(), "platform": sys.platform,
                "machine": platform.machine(), "images": " ".join(IMAGES)}  # fmt: skip
+        began = time.monotonic()
         ev = experiment.run(c, lambda: self.factory(workdir), self.quarantine, deadline,
                             cancel_event())  # fmt: skip
+        if tel.enabled():
+            tel.guard(lambda: _trace(ev, c.fault.type, began))
         ev.update(contract=raw.decode(), environment=env)
         j = experiment.judge(c, ev, path)
         ev["verdict"] = {"outcome": str(j.outcome), "reason": j.reason}
@@ -82,6 +87,27 @@ class FailSpecExecutor:
         return ExecutionResult(j.outcome, j.reason, None, j.cases, len(j.cases), env,
                                (EVIDENCE,), j.summary, final=ev["measured"] or j.cleanup_failed,
                                cleanup_failed=j.cleanup_failed)  # fmt: skip
+
+
+def _trace(ev: dict[str, Any], fault: str, began: float) -> None:
+    """Turn the recorded phase timings into spans."""
+    parent, now = tel.current(), (time.monotonic() - began) * 1000
+
+    def add(name: str, up: tel.TraceContext | None, a: int, b: int, n: int) -> Any:
+        return tel.past_span(name, up, (b - a) / 1000, ended_ago=(now - b) / 1000,
+                             repetition=n, fault=fault)  # fmt: skip
+
+    start = 0
+    for n, rep in enumerate(ev["repetitions"], 1):
+        sp = rep["spans"]
+        end = sp["end_ms"]
+        up = add("failspec.repetition", parent, start, end, n)
+        if "fault_start_ms" in sp:
+            add("failspec.before", up, start, sp["fault_start_ms"], n)
+            add("failspec.during", up, sp["fault_start_ms"], sp.get("fault_end_ms", end), n)
+            if "fault_end_ms" in sp:
+                add("failspec.after", up, sp["fault_end_ms"], end, n)
+        start = end
 
 
 def recheck(spec: TaskSpec, res: ExecutionResult, outdir: Path) -> str | None:

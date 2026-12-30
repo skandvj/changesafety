@@ -10,9 +10,11 @@ from fastapi import Depends, FastAPI, Header, Request
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 
+from changesafety import telemetry as tel
 from changesafety.coordinator.service import Coordinator
 from changesafety.errors import ChangeSafetyError, InputError, ToolError
 from changesafety.evidence.junit import to_junit
+from changesafety.evidence.summary import run_summary
 from changesafety.storage.postgres import Conflict, NotFound
 
 
@@ -37,6 +39,37 @@ class _Unauthorized(Exception):
     pass
 
 
+class _Traced:
+    """ASGI middleware: one span per API request. Only the route
+    template is recorded, never the raw path, query, headers, or body."""
+
+    def __init__(self, app: Any) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
+        up = None
+        if scope["type"] == "http":
+            up = next((tel.parse(v.decode("latin-1")) for k, v in scope["headers"]
+                       if k == b"traceparent"), None)  # fmt: skip
+        # Clients poll with GET, so reads are traced only when the caller asks.
+        if scope["type"] != "http" or not scope["path"].startswith("/v1/") or (
+                up is None and scope["method"] != "POST"):  # fmt: skip
+            await self.app(scope, receive, send)
+            return
+        method = scope["method"] if scope["method"] in ("GET", "POST") else "OTHER"
+        with tel.span(f"http {method}", up, kind="server", root=up is None) as sp:
+
+            async def reply(msg: Any) -> None:
+                if msg["type"] == "http.response.start":
+                    route = getattr(scope.get("route"), "path", "unmatched")
+                    sp.set(route=route, status=msg["status"])
+                    if msg["status"] >= 500:
+                        sp.fail("server_error")
+                await send(msg)
+
+            await self.app(scope, receive, reply)
+
+
 def create_app(coord: Coordinator, token: str,
                dispatch: Callable[[], dict[str, int]] | None = None) -> FastAPI:  # fmt: skip
     if len(token) < 16:
@@ -46,7 +79,11 @@ def create_app(coord: Coordinator, token: str,
         if not hmac.compare_digest(authorization.encode(), f"Bearer {token}".encode()):
             raise _Unauthorized
 
-    app = FastAPI(title="ChangeSafety", docs_url=None, redoc_url=None, openapi_url=None)
+    app = FastAPI(title="ChangeSafety", docs_url=None, redoc_url=None, openapi_url=None,
+                  telemetry={"tracing": False, "metrics": False, "logs": False,
+                             "auto_configure": False})  # fmt: skip
+    if tel.enabled():
+        app.add_middleware(_Traced)
     guard = [Depends(auth)]
 
     @app.exception_handler(_Unauthorized)
@@ -90,6 +127,12 @@ def create_app(coord: Coordinator, token: str,
     @app.get("/v1/runs/{run_id}", dependencies=guard)
     def get_run(run_id: str) -> dict[str, Any]:
         return coord.store.get_run(run_id)
+
+    @app.get("/v1/runs/{run_id}/summary", dependencies=guard)
+    def summary(run_id: str) -> dict[str, Any]:
+        run = coord.store.get_run(run_id)
+        return run_summary(run, coord.store.get_plan(run["plan_id"]),
+                           coord.store.timings(run_id))  # fmt: skip
 
     @app.post("/v1/runs/{run_id}/cancel", dependencies=guard)
     def cancel(run_id: str) -> dict[str, Any]:

@@ -32,3 +32,4 @@
 15. Losing, duplicating, or forging Redis hints cannot change accepted results.
 16. A FailSpec result measured under fault is never retried automatically.
 17. Each repetition uses a new fixture, and failed cleanup blocks new ones.
+18. Enabling telemetry, or a failing telemetry backend, cannot change a verdict.

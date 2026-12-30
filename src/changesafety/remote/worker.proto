@@ -63,6 +63,7 @@ message Assignment {
   string revision = 4;
   string source_digest = 5;
   int64 source_bytes = 6;
+  string traceparent = 7;  // W3C trace context of this attempt; empty when off
 }
 
 message AcquireReply {

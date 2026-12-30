@@ -37,6 +37,7 @@ Source is in `src/changesafety/`.
 | `storage/`, `coordinator/` | Local and PostgreSQL storage, scheduling, HTTP API |
 | `remote/`, `dispatch/` | gRPC workers and work delivery |
 | `failspec/` | Resilience contracts and disposable fixtures |
+| `telemetry/` | Optional traces, metrics, and structured logs |
 | `evidence/`, `cli/` | Output formats and the command line |
 
 Read `docs/architecture.md`, `docs/invariants.md`, and `docs/threat-model.md`
@@ -57,6 +58,8 @@ before changing behavior. `docs/adr/` explains earlier design decisions.
 - In `storage/postgres.py`, lock the run or worker row before task rows. Keep
   transactions short, never nest `conn()` or `tx()`, and never hold one during
   test execution.
+- Telemetry must never affect results. Pass it only identifiers, counts, and
+  fixed values, and declare new metrics and labels in `telemetry/__init__.py`.
 - Add a new numbered migration. Never edit an existing one.
 - Edit `remote/worker.proto` and run `scripts/gen_proto.sh`. Never edit the
   generated `worker_pb2*.py` files.

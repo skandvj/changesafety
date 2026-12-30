@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from changesafety import telemetry as tel
 from changesafety.analysis.analyzers import AnalyzerRegistry
 from changesafety.analysis.manifest import DEFAULT_MANIFEST_PATH, Check, Manifest
 from changesafety.analysis.paths import matches
@@ -282,9 +283,16 @@ def make_plan(
     specs: Mapping[str, ExecutorSpec], *, compare: str = "direct",
     manifest_path: str = DEFAULT_MANIFEST_PATH, registry: AnalyzerRegistry | None = None,
 ) -> tuple[dict[str, Any], Analysis]:  # fmt: skip
-    analysis = run_analysis(repo, base, head, compare=compare, manifest_path=manifest_path,
-                            registry=registry)  # fmt: skip
-    return build_plan(analysis, approval, specs), analysis
+    with tel.timed("plan.duration"):
+        with tel.span("analyze") as sp:
+            analysis = run_analysis(repo, base, head, compare=compare,
+                                    manifest_path=manifest_path, registry=registry)  # fmt: skip
+            sp.set(gaps=len(analysis.report["coverage"]["gaps"]))
+        with tel.span("plan.build") as sp:
+            plan = build_plan(analysis, approval, specs)
+            sp.set(plan_id=plan["plan_id"], tasks=len(plan["tasks"]),
+                   violations=len(plan["violations"]))  # fmt: skip
+    return plan, analysis
 
 
 def approval_template(analysis: Analysis) -> dict[str, Any]:

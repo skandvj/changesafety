@@ -173,3 +173,10 @@ flowchart LR
     T --> S[(store)]
   end
 ```
+
+## Observability
+
+Every layer reports through the `telemetry` facade. When enabled, an
+OpenTelemetry backend exports spans and metrics in the background. The
+coordinator emits its events after the database transaction commits. See
+[ADR 0015](adr/0015-observability.md).

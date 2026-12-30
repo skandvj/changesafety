@@ -18,11 +18,24 @@ import redis
 from redis.backoff import NoBackoff
 from redis.retry import Retry
 
+from changesafety import telemetry as tel
 from changesafety.errors import ChangeSafetyError
 from changesafety.storage.postgres import Lease, PgStore, _all, _exec, _one
 
 log = logging.getLogger("changesafety")
 GROUP = "workers"
+
+
+class _Stats(Counter[str]):
+    def __setitem__(self, key: str, value: int) -> None:
+        delta = value - self[key]
+        super().__setitem__(key, value)
+        if delta > 0 and key in tel.LABELS["event"]:
+            tel.record("dispatch_events", delta, event=key)
+
+
+def _entry(run: str, task: str, traceparent: str = "") -> dict[str, str]:
+    return {"run": run, "task": task, **({"traceparent": traceparent} if traceparent else {})}
 
 
 @dataclass(frozen=True)
@@ -50,7 +63,7 @@ class StreamDispatch:
             url, decode_responses=True, protocol=2, socket_timeout=8,
             socket_connect_timeout=1, retry=Retry(NoBackoff(), 0), max_connections=64)  # fmt: skip
         self.reclaim_ms = int((cfg.reclaim_after or store.settings.lease_seconds) * 1000)
-        self.stats: Counter[str] = Counter()
+        self.stats: Counter[str] = _Stats()
         self._down_until = 0.0
         self._group = False
         self._stop = threading.Event()
@@ -102,7 +115,12 @@ class StreamDispatch:
                 self._ensure_group()
                 pipe = self.r.pipeline(transaction=False)
                 for r in rows:
-                    pipe.xadd(self.cfg.stream, {"run": r["run_id"], "task": r["task_id"]},
+                    ctx = None
+                    if tel.enabled():
+                        ctx = tel.past_span("dispatch.publish", tel.run_context(r["run_id"]), 0,
+                                            kind="producer", task_id=r["task_id"])  # fmt: skip
+                    entry = _entry(r["run_id"], r["task_id"], ctx.header() if ctx else "")
+                    pipe.xadd(self.cfg.stream, entry,
                               maxlen=self.cfg.max_length, approximate=True)  # fmt: skip
                 pipe.execute()
             except redis.RedisError as exc:
@@ -237,7 +255,7 @@ class StreamDispatch:
         mid, fields = got[0][1][0]
         return str(mid), fields or {}
 
-    def _settle(self, worker: str, mid: str, run: str, task: str) -> bool:
+    def _settle(self, worker: str, mid: str, run: str, task: str, tp: str = "") -> bool:
         """Dispose of a hint that gave no lease. True if this worker should stop reading."""
         with self.store.conn() as c:
             t = _one(c, "SELECT t.state, a.delivery FROM tasks t LEFT JOIN attempts a "
@@ -249,7 +267,7 @@ class StreamDispatch:
         if t and t["state"] == "READY":
             # Meant for a different worker, or briefly locked. Hand it on.
             pipe = self.r.pipeline(transaction=True)
-            pipe.xadd(self.cfg.stream, {"run": run, "task": task})
+            pipe.xadd(self.cfg.stream, _entry(run, task, tp))
             pipe.xack(self.cfg.stream, GROUP, mid)
             pipe.xdel(self.cfg.stream, mid)
             pipe.execute()
@@ -291,8 +309,14 @@ class StreamDispatch:
                 lease, draining = self.store.claim_for(worker, request_id, (run, task, mid))
                 if lease:
                     self.stats["delivered"] += 1
+                    if tel.enabled():
+                        # Entries are untrusted: only this run's own trace is followed.
+                        up = tel.within(f.get("traceparent"), tel.run_context(run))
+                        mine = tel.attempt_context(run, lease.position, lease.attempt)
+                        tel.past_span("dispatch.consume", up, 0, kind="consumer", links=[mine],
+                                      task_id=task)  # fmt: skip
                     return lease, False
-                if self._settle(worker, mid, run, task) or draining:
+                if self._settle(worker, mid, run, task, f.get("traceparent", "")) or draining:
                     if draining:
                         return None, True
                     return self.store.claim_for(worker, request_id)

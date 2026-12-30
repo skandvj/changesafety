@@ -76,7 +76,7 @@ backing evidence are kept forever.
 ## Redis
 
 Only the coordinator connects to Redis. Stream entries carry identifiers and
-grant nothing, so forged entries can waste work but cannot create a lease.
+optional trace context. They grant nothing, so forged entries can waste work but cannot create a lease.
 Use a private network or `rediss://` with authentication. The URL is read from
 the environment and is not logged.
 
@@ -87,3 +87,13 @@ containers created for that experiment. Containers drop capabilities, run as
 nobody, and have no mounts or outside route. The executor process itself
 controls Docker, which is root-equivalent on the host, so enable it only on
 machines meant for that. Containers are not a boundary for hostile code.
+
+## Telemetry
+
+Telemetry is off unless the operator sets a destination. Exported data and
+JSON logs contain identifiers, counts, and fixed values. Task IDs reveal check
+names. Malformed trace context is ignored, and context from workers or Redis
+cannot attach to another run's trace. Any client that can reach the API can
+create spans with POST requests. Collector credentials come from the
+environment and are not passed to test processes. `summary --coordinator`
+sends its token over plain HTTP only to localhost and follows no redirects.
