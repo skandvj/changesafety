@@ -1,0 +1,75 @@
+# Guide for coding agents
+
+This file is for AI coding assistants working on ChangeSafety. Human
+contributors should start with [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Setup and checks
+
+Use Python 3.13.
+
+```sh
+python3.13 -m venv .venv && . .venv/bin/activate
+pip install -r requirements-dev.lock
+pip install --no-build-isolation --no-deps -e .
+
+ruff check && ruff format --check
+mypy
+pytest tests/unit tests/property   # quick
+pytest                             # full suite, a few minutes
+```
+
+Integration tests need PostgreSQL binaries on `PATH`, Redis tests need
+`redis-server`, and FailSpec tests need Docker and
+`changesafety failspec pull`. Tests skip when these are missing, so report
+which ones were skipped.
+
+## Layout
+
+Source is in `src/changesafety/`.
+
+| Path | Responsibility |
+|---|---|
+| `git/` | Read-only access to Git objects |
+| `analysis/` | Manifest parsing, classification, and language analyzers |
+| `graph/` | Language-neutral impact search |
+| `planning/`, `policy/` | Plans, approval, and verdicts |
+| `executors/` | Running approved checks |
+| `storage/`, `coordinator/` | Local and PostgreSQL storage, scheduling, HTTP API |
+| `remote/`, `dispatch/` | gRPC workers and work delivery |
+| `failspec/` | Resilience contracts and disposable fixtures |
+| `evidence/`, `cli/` | Output formats and the command line |
+
+Read `docs/architecture.md`, `docs/invariants.md`, and `docs/threat-model.md`
+before changing behavior. `docs/adr/` explains earlier design decisions.
+
+## Hard rules
+
+- Analysis reads committed Git objects and never executes repository content.
+- Only `executors/` runs repository code, and only after approval and trust
+  checks.
+- Uncertainty is a coverage gap. Missing evidence is never success.
+- Identical inputs must produce identical reports and plan IDs. Sort any
+  output built from sets.
+- Keep `graph/`, `planning/`, and `policy/` free of language-specific parsing.
+- Register analyzers and executors explicitly. No dynamic plugin loading.
+- FailSpec faults apply only to containers FailSpec created. Never accept
+  hosts, commands, or images in contracts.
+- In `storage/postgres.py`, lock the run or worker row before task rows. Keep
+  transactions short, never nest `conn()` or `tx()`, and never hold one during
+  test execution.
+- Add a new numbered migration. Never edit an existing one.
+- Edit `remote/worker.proto` and run `scripts/gen_proto.sh`. Never edit the
+  generated `worker_pb2*.py` files.
+
+## Making changes
+
+- Keep the change focused and match the surrounding style.
+- Add a regression test for every bug fix. Do not weaken an existing assertion
+  to make a change pass.
+- Bump `ANALYZER_VERSION`, `PLANNER_VERSION`, `Limits.version`, or the
+  component's own version when its output changes. Give breaking format
+  changes a new schema version.
+- Update `docs/`, and add a `CHANGELOG.md` entry for user-visible changes.
+- Use synthetic data in tests and examples.
+- Ask before adding a dependency. Pin it and record its license in
+  `docs/dependencies.md`.

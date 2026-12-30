@@ -1,0 +1,100 @@
+# Expected outcomes for examples/polyglot_repo, written before the implementation.
+# `artifacts` is the exact affected set. `gaps` is the exact set of gap kinds.
+F: &f src/ferry/fares.py
+B: &b src/ferry/booking.py
+G: &g src/ferry/gateway.py
+A: &a src/ferry/audit.py
+P: &p api/booking.proto
+D: &d Dockerfile
+S: &s scripts/deploy.sh
+Y: &y deploy/service.yaml
+
+scenarios:
+  python_module_changes:
+    edit: [*f]
+    artifacts: [*f, *b, *d, *s]
+    components: [fares, booking, release]
+    checks: [fares-unit, booking-unit, release-check]
+    gaps: []
+  python_dependency_removed:
+    # booking stops importing fares; fares also changes. The base edge keeps booking affected.
+    write: {src/ferry/booking.py: "def book(zones):\n    return {'price': 3}\n"}
+    edit: [*f]
+    artifacts: [*f, *b, *d, *s]
+    components: [fares, booking, release]
+    checks: [fares-unit, booking-unit, release-check]
+    gaps: []
+  shared_schema_changes:
+    edit: [*p]
+    artifacts: [*p, *g, *b, *d, *s]
+    components: [gateway, booking, release]
+    checks: [gateway-unit, booking-unit, release-check]
+    gaps: []
+  bash_script_changes:
+    edit: [*s]
+    artifacts: [*s]
+    components: [release]
+    checks: [release-check]
+    gaps: []
+  unsupported_artifact_changes:
+    base_write: {tools/report.rb: "puts 1\n"}
+    edit: [tools/report.rb]
+    artifacts: []
+    components: []
+    checks: []
+    gaps: [unowned_path, unsupported_artifact]
+  unsupported_owned_artifact_changes:
+    base_manifest: {own: {audit: [tools/report.rb]}}
+    base_write: {tools/report.rb: "puts 1\n"}
+    edit: [tools/report.rb]
+    # Not a graph node, so the owning component is seeded whole (v1 semantics).
+    artifacts: [*a]
+    components: [audit]
+    checks: [audit-unit]
+    gaps: [unsupported_artifact]
+  declared_dependency_changes:
+    remove_dependency: [scripts/deploy.sh, deploy/service.yaml]
+    edit: [*y]
+    artifacts: [*y, *s]
+    components: [release]
+    checks: [release-check]
+    gaps: []
+  declared_dependency_added_only:
+    add_dependency: [src/ferry/audit.py, api/booking.proto]
+    artifacts: [*a]
+    components: [audit]
+    checks: [audit-unit]
+    gaps: []
+  documentation_only:
+    edit: [README.md]
+    artifacts: []
+    components: []
+    checks: []
+    gaps: [unowned_path]
+  artifact_deleted:
+    delete: [*p]
+    artifacts: [*p, *g, *b, *d, *s]
+    components: [gateway, booking, release]
+    checks: [gateway-unit, booking-unit, release-check]
+    gaps: [dangling_dependency]
+  component_deleted:
+    delete: [*a, tests/test_audit.py]
+    delete_component: audit
+    artifacts: [*a]
+    components: [audit]
+    checks: [audit-unit]
+    gaps: []
+  dependency_cycle:
+    base_dependency: [api/booking.proto, scripts/deploy.sh]
+    edit: [*d]
+    artifacts: [*d, *s, *p, *g, *b]
+    components: [release, gateway, booking]
+    checks: [release-check, gateway-unit, booking-unit]
+    gaps: []
+  unsupported_artifact_unchanged:
+    base_write: {infra/main.tf: "locals {}\n"}
+    edit: [*a]
+    artifacts: [*a]
+    components: [audit]
+    checks: [audit-unit]
+    gaps: [unsupported_artifact]

@@ -1,0 +1,6 @@
+syntax = "proto3";
+package ferry.v1;
+
+message Booking {
+  int32 price = 1;
+}

@@ -1,0 +1,34 @@
+# Invariants
+
+| # | Invariant | Status |
+|---|---|---|
+| 1 | At most one accepted result per task | Enforced by primary key (R2) |
+| 2 | Stale tokens rejected | Enforced (R2) |
+| 3 | No task before its prerequisites | Enforced |
+| 4 | Unverified required checks never PASS | Enforced |
+| 5 | Committed transitions survive restart | Enforced (R2) |
+| 6 | Evidence matches provenance | Coordinator fills provenance and verifies digests (R3A) |
+| 7 | No duplicate accepted results | Enforced for resubmitted results (R2) |
+| 8 | Failures not retried away | Only infrastructure failures retry |
+| 9 | Unknown coverage visible and conservative | Enforced |
+| 10 | No production targets | Not enforceable for executed tests; see threat model |
+
+## Specific guarantees
+
+1. Identical inputs produce identical reports and plan IDs.
+2. Analysis ignores the working tree and never executes source.
+3. Every node reachable backward through either graph is reported.
+4. A report with any gap has coverage `UNKNOWN`.
+5. Removing a dependency in head cannot hide impact visible in base.
+6. Nothing runs without a matching approval and a trusted head.
+7. A changed approval invalidates existing plans.
+8. An unapproved weakening of a required check yields FAIL.
+9. Shadow mode always includes the full suite or blocks PASS.
+10. A run is final only when every task has accepted evidence.
+11. One idempotency key maps to one run.
+12. A remote worker can act only on attempts leased to it.
+13. Stored artifacts are never overwritten.
+14. A draining worker receives no new leases.
+15. Losing, duplicating, or forging Redis hints cannot change accepted results.
+16. A FailSpec result measured under fault is never retried automatically.
+17. Each repetition uses a new fixture, and failed cleanup blocks new ones.

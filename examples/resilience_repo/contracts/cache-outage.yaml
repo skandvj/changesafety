@@ -1,0 +1,23 @@
+version: 1
+name: cache-outage
+fixture: greenhouse-service
+workload:
+  route: read-moisture
+  warmup: 3
+  baseline_requests: 5
+  requests: 10
+  interval_ms: 50
+  request_timeout_ms: 2000
+baseline:
+  status: 200
+  fields: {source: cache, moisture: 42}
+fault:
+  type: unavailable
+  target: cache
+  duration_ms: 5000
+during:
+  status: 200
+  fields: {source: store, moisture: 42}
+  latency: {statistic: p95, budget_ms: 500, tolerance_percent: 10}
+recovery_ms: 5000
+repetitions: {count: 2, min_passing: 2}

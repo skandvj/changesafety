@@ -1,0 +1,29 @@
+# 6 no-op tasks per run, 40 runs per trial, one trial each
+workers=1 tasks=240 seconds=1.54 tasks_per_s=155
+workers=2 tasks=240 seconds=0.91 tasks_per_s=265
+workers=4 tasks=240 seconds=0.62 tasks_per_s=387
+workers=8 tasks=240 seconds=0.62 tasks_per_s=385
+
+# 100,000 synthetic task rows: 20 READY, 20 RUNNING
+
+SELECT run_id, task_id, position, attempts, fencing_token FROM tasks
+WHERE state = 'READY' ORDER BY ready_at, run_id, position
+LIMIT 1 FOR UPDATE SKIP LOCKED
+  Limit (actual time=0.011..0.011 rows=1 loops=1)
+    ->  LockRows (actual time=0.011..0.011 rows=1 loops=1)
+          ->  Index Scan using tasks_ready on tasks (actual time=0.009..0.009 rows=1 loops=1)
+                Filter: (state = 'READY'::text)
+  Planning Time: 0.193 ms
+  Execution Time: 0.016 ms
+
+SELECT DISTINCT run_id FROM tasks
+WHERE state IN ('LEASED', 'RUNNING') AND lease_until <= clock_timestamp() LIMIT 100
+  Limit (actual time=0.032..0.035 rows=20 loops=1)
+    ->  Unique (actual time=0.032..0.034 rows=20 loops=1)
+          ->  Sort (actual time=0.032..0.032 rows=20 loops=1)
+                Sort Key: run_id
+                Sort Method: quicksort  Memory: 25kB
+                ->  Index Scan using tasks_leased on tasks (actual time=0.003..0.027 rows=20 loops=1)
+                      Filter: (lease_until <= clock_timestamp())
+  Planning Time: 0.033 ms
+  Execution Time: 0.041 ms

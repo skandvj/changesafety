@@ -1,0 +1,96 @@
+version: 1
+python_roots: [src]
+external_imports: [yaml]
+ignored_paths: [README.md]
+shared_inputs:
+  - paths: [pyproject.toml, tests/conftest.py]
+component_dependencies: []
+components:
+  units:
+    paths: [src/greenhouse/units.py]
+    checks: [units-unit]
+  soil:
+    paths: [src/greenhouse/soil.py]
+    checks: [soil-unit]
+  schedule:
+    paths: [src/greenhouse/schedule.py]
+    checks: [schedule-unit]
+  irrigation:
+    paths: [src/greenhouse/irrigation.py]
+    checks: [irrigation-unit, irrigation-integration]
+  alerts:
+    paths: [src/greenhouse/alerts.py]
+    checks: [alerts-unit]
+  thresholds:
+    paths: [src/greenhouse/thresholds.py]
+    checks: [thresholds-unit]
+  lighting:
+    paths: [src/greenhouse/lighting.py]
+    checks: [lighting-unit]
+  plugins:
+    paths: [src/greenhouse/plugins.py]
+    checks: [plugins-unit]
+checks:
+  units-unit:
+    executor: pytest
+    args: [tests/test_units.py]
+    inputs: [tests/test_units.py]
+    timeout_seconds: 60
+    required: true
+  soil-unit:
+    executor: pytest
+    args: [tests/test_soil.py]
+    inputs: [tests/test_soil.py]
+    timeout_seconds: 60
+    required: true
+  schedule-unit:
+    executor: pytest
+    args: [tests/test_schedule.py]
+    inputs: [tests/test_schedule.py]
+    timeout_seconds: 60
+    required: true
+  irrigation-unit:
+    executor: pytest
+    args: [tests/test_irrigation.py]
+    inputs: [tests/test_irrigation.py]
+    timeout_seconds: 60
+    required: true
+  alerts-unit:
+    executor: pytest
+    args: [tests/test_alerts.py]
+    inputs: [tests/test_alerts.py]
+    timeout_seconds: 60
+    required: true
+  thresholds-unit:
+    executor: pytest
+    args: [tests/test_thresholds.py]
+    inputs: [tests/test_thresholds.py]
+    timeout_seconds: 60
+    required: true
+  lighting-unit:
+    executor: pytest
+    args: [tests/test_lighting.py]
+    inputs: [tests/test_lighting.py]
+    timeout_seconds: 60
+    required: true
+  plugins-unit:
+    executor: pytest
+    args: [tests/test_plugins.py]
+    inputs: [tests/test_plugins.py]
+    timeout_seconds: 60
+    required: true
+  irrigation-integration:
+    executor: pytest
+    args: [tests/integration/test_flow.py]
+    inputs: [tests/integration/**]
+    depends_on: [irrigation-unit]
+    timeout_seconds: 90
+    required: true
+full_suite:
+  executor: pytest
+  args: [tests]
+  inputs: [tests/**, src/**, pyproject.toml]
+  timeout_seconds: 300
+  covers_checks: [units-unit, soil-unit, schedule-unit, irrigation-unit, alerts-unit, thresholds-unit, lighting-unit, plugins-unit, irrigation-integration]
+policy:
+  execution_mode: shadow

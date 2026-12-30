@@ -1,0 +1,167 @@
+# Contracts
+
+## Analyzer (`analysis/analyzers.py`)
+
+`ArtifactAnalyzer`: `name`, `version`, `languages`, `select(ctx)`,
+`analyze(ctx, blobs) -> Snapshot`. Output must be deterministic, nodes must be
+tracked paths, and edges must join the analyzer's own nodes. Cross-analyzer
+edges are declared in the manifest.
+
+## Executor (`executors/contract.py`)
+
+- `ExecutorSpec.validate(args, environment)` and `implicit_inputs(args)` are
+  used at plan time.
+- `TestExecutor.execute(spec, workdir, outdir) -> ExecutionResult`.
+- Return `SUCCESS` only with positive evidence. Raised exceptions become
+  `INFRA_FAILED`.
+
+## Records
+
+| Schema | Identity | Contents |
+|---|---|---|
+| `changesafety.analysis/v1` | `report_digest` | Facts about a change |
+| `changesafety.plan/v1` | `plan_id` | Ordered tasks, violations, gaps |
+| `changesafety.run/v1` | random `run_id` | Attempts, evidence, verdict, flags |
+
+## Approval file (version 1)
+
+Generate a draft with `changesafety approval-template`.
+
+| Key | Meaning |
+|---|---|
+| `policy_version`, `root_commits`, `checks` | Required identity and approved digests |
+| `trust` | `attested` (needs `--trust-head`) or `protected_ref` |
+| `mode` | `shadow` (default) or `selected` |
+| `full_suite` | Approved digest |
+| `retirements` | `{check, definition, replacement?}` |
+| `retired_components`, `scope_changes` | Accepted removals and scope edits |
+| `fallback_coverage` | Component -> checks whose evidence covers it |
+| `ignored_docs`, `no_checks` | Approved docs patterns; `allow_no_diff`, `allow_docs_only` |
+| `allowed_skips` | Check -> test IDs allowed to skip |
+| `max_timeout_seconds` | Cap per task (default 3600) |
+
+The `binding` value printed with each violation is what an approval cites.
+
+## Outcomes
+
+| Outcome | pytest | Required-task verdict |
+|---|---|---|
+| SUCCESS | 0 with complete passing evidence | PASS |
+| TEST_FAILED | 1, or 2 with collection errors | FAIL |
+| CANCELED | 2 | INCONCLUSIVE |
+| INFRA_FAILED | 3, 4, 6, other | ERROR |
+| TIMED_OUT | deadline | ERROR |
+| UNSUPPORTED | 5, skips, xfail, xpass, missing evidence | INCONCLUSIVE |
+| SKIPPED, REFUSED | not run | INCONCLUSIVE |
+
+Precedence: FAIL, ERROR, INCONCLUSIVE, PASS. Optional tasks only add flags.
+
+## pytest arguments
+
+Relative paths with optional `::selector`, plus `-x`, `--strict-markers`,
+`--strict-config`. Environment keys: `python` (e.g. `"3.13"`), `platform`.
+
+## Mapping to R2
+
+| Now | Later |
+|---|---|
+| `plans/<id>.json` | `plans` table keyed by digest |
+| `run.json` tasks | `runs`, `tasks`, `task_dependencies` |
+| `attempt_id` | `attempts` plus fencing token |
+| `TaskSpec` / `ExecutionResult` | RPC payloads |
+| `evaluate(plan, results)` | Unchanged finalizer |
+
+## Coordinator API (R2)
+
+All `/v1` routes need `Authorization: Bearer $CHANGESAFETY_API_TOKEN`.
+
+| Route | Purpose |
+|---|---|
+| `GET /healthz` | Liveness |
+| `POST /v1/plans` | `{base, head, compare?}` |
+| `GET /v1/plans/{id}` | Stored plan |
+| `POST /v1/runs` | `{plan_id, trust_head?}` with `Idempotency-Key` header |
+| `GET /v1/runs/{id}` | Run record plus `run_state`, `task_states`, `attempts`, `events` |
+| `POST /v1/runs/{id}/cancel` | Cancel pending work and signal running tasks |
+| `GET /v1/runs/{id}/junit` | JUnit XML of a finished run |
+| `GET /v1/metrics` | Counts by state |
+
+Errors: 400 invalid, 401 unauthorized, 404 unknown, 409 conflict or stale plan,
+422 malformed body, 503 database unavailable.
+
+Worker protocol (`PgStore`): `claim`, `heartbeat` -> ok/cancel/lost,
+`complete` -> accepted/duplicate/rejected, `reap`.
+
+## Remote workers (R3A)
+
+Schema: `src/changesafety/remote/worker.proto`. Regenerate bindings with
+`scripts/gen_proto.sh`.
+
+| RPC | Returns |
+|---|---|
+| `RegisterWorker` | Worker ID, session token, timing, limits |
+| `AcquireTask(request_id)` | ASSIGNED with lease, task, source digest; NO_WORK; DRAINING |
+| `RenewLease` | OK, CANCEL, or LOST, plus drain flag |
+| `FetchSource` | Stream of source bundle chunks |
+| `UploadArtifact` | The stored artifact reference |
+| `CompleteAttempt` | ACCEPTED, DUPLICATE, or REJECTED |
+| `DrainWorker` | Number of leases still held |
+
+Credentials travel as `authorization: Bearer <token>` metadata.
+
+| Status | Meaning | Retried |
+|---|---|---|
+| UNAVAILABLE, DEADLINE_EXCEEDED, ABORTED | Outcome unknown | Yes |
+| UNAUTHENTICATED | Bad credentials | No |
+| PERMISSION_DENIED | Attempt belongs to someone else | No |
+| FAILED_PRECONDITION | Lease no longer held | No |
+| INVALID_ARGUMENT | Malformed request, bad digest, no deadline | No |
+| ALREADY_EXISTS | Different content under the same artifact name | No |
+
+Limits: 16 MiB per message, 50 MB per artifact, 8 artifacts and 100 MB per
+attempt, 32 concurrent tasks per worker, 600 s maximum deadline.
+
+Added HTTP routes: `GET /v1/workers`, `POST /v1/workers/{id}/drain`,
+`GET /v1/runs/{id}/artifacts/{path}`.
+
+## Redis delivery (R3B, optional)
+
+Enable with `serve --grpc ... --redis` and `CHANGESAFETY_REDIS_URL`.
+
+- Stream `changesafety:ready`, consumer group `workers`, one consumer per
+  worker ID. Entries hold only `run` and `task`.
+- `RegisterReply.acquire_wait_ms` and `AcquireRequest.wait_ms` let the server
+  hold an acquire open for up to 5 seconds. Older clients send 0.
+- `/v1/metrics` gains a `dispatch` section with `degraded`, `outbox_backlog`,
+  and counters such as `published`, `delivered`, `stale`, `reclaimed`, and
+  `fallback_polls`.
+
+## Pooling and waiting
+
+`serve --grpc` now offers a 5-second acquire wait by default. `/v1/metrics`
+includes a `db_pool` section when pooling is on.
+
+## FailSpec (R4A)
+
+Check: `executor: failspec`, `args: [path.yaml, "sha256:..."]`. Get the digest
+with `changesafety failspec check FILE`. Examples are in
+`examples/resilience_repo/contracts/`.
+
+The `greenhouse-service` fixture starts `src/greenhouse/service.py` on port
+8000 with `CACHE_ADDR` and `STORE_ADDR`. The application serves `GET /health`,
+`GET /moisture` (returns `moisture`, `source`), and `POST /waterings` with
+`{"key": ...}` (returns `recorded`, appends the key to the store list
+`waterings`).
+
+| Situation | Outcome | Verdict |
+|---|---|---|
+| Enough repetitions passed | SUCCESS | PASS |
+| Too many repetitions breached | TEST_FAILED | FAIL |
+| Baseline not met, invalid contract | UNSUPPORTED | INCONCLUSIVE |
+| Contract digest mismatch | REFUSED | INCONCLUSIVE |
+| Docker or Toxiproxy failure | INFRA_FAILED | ERROR |
+| Task deadline | TIMED_OUT | ERROR |
+| Cleanup failure | INFRA_FAILED, or TEST_FAILED if already breached | ERROR flag `cleanup_failed` |
+
+Evidence is `failspec.json`: the contract, environment, every response, phase
+timings, and the verdict.

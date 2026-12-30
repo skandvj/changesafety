@@ -1,0 +1,32 @@
+version: 2
+analyzers:
+  python:
+    roots: [src]
+ignored_paths: [README.md]
+artifacts:
+  - paths: [pytest.ini, src/ferry/__init__.py, api/**, Dockerfile, scripts/**, deploy/**]
+    coverage: declared
+artifact_dependencies:
+  - {dependent: src/ferry/gateway.py, target: api/booking.proto, relation: USES_SCHEMA}
+  - {dependent: src/ferry/booking.py, target: api/booking.proto, relation: USES_SCHEMA}
+  - {dependent: Dockerfile, target: src/ferry/booking.py, relation: DEPENDS_ON}
+  - {dependent: scripts/deploy.sh, target: Dockerfile, relation: INVOKES}
+  - {dependent: scripts/deploy.sh, target: deploy/service.yaml, relation: DEPENDS_ON}
+components:
+  fares: {paths: [src/ferry/fares.py], checks: [fares-unit]}
+  booking: {paths: [src/ferry/booking.py], checks: [booking-unit]}
+  gateway: {paths: [src/ferry/gateway.py], checks: [gateway-unit]}
+  audit: {paths: [src/ferry/audit.py], checks: [audit-unit]}
+  release: {paths: [Dockerfile, scripts/**, deploy/**], checks: [release-check]}
+checks:
+  fares-unit: {executor: pytest, args: [tests/test_fares.py], inputs: [tests/test_fares.py], timeout_seconds: 60, required: true}
+  booking-unit: {executor: pytest, args: [tests/test_booking.py], inputs: [tests/test_booking.py], timeout_seconds: 60, required: true}
+  gateway-unit: {executor: pytest, args: [tests/test_gateway.py], inputs: [tests/test_gateway.py], timeout_seconds: 60, required: true}
+  audit-unit: {executor: pytest, args: [tests/test_audit.py], inputs: [tests/test_audit.py], timeout_seconds: 60, required: true}
+  release-check: {executor: pytest, args: [tests/test_release.py], inputs: [tests/test_release.py], timeout_seconds: 60, required: true}
+full_suite:
+  executor: pytest
+  args: [tests]
+  inputs: ["**"]
+  timeout_seconds: 120
+  covers_checks: [fares-unit, booking-unit, gateway-unit, audit-unit, release-check]

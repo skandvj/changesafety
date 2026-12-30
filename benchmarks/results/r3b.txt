@@ -1,0 +1,7 @@
+# macOS-26.5-arm64-arm-64bit-Mach-O Python 3.13.9
+# 4 workers, no-op tasks, 6 per run, 3 trials
+# lag = run creation to first claim, 8 spaced runs per trial; rate = 10 queued runs
+poll-500ms  lag_ms p50=243 p95=353 tasks_per_s=[42, 55, 54] idle_db_conns_per_s=15 idle_cpu=2.3% busy_db_conns=1292 busy_cpu_s=1.13 errors=0
+poll-50ms   lag_ms p50=23 p95=54 tasks_per_s=[92, 91, 93] idle_db_conns_per_s=129 idle_cpu=11.7% busy_db_conns=1592 busy_cpu_s=1.19 errors=0
+local-wake  lag_ms p50=12 p95=13 tasks_per_s=[97, 99, 93] idle_db_conns_per_s=8 idle_cpu=1.0% busy_db_conns=1281 busy_cpu_s=1.03 errors=0
+redis       lag_ms p50=17 p95=21 tasks_per_s=[83, 77, 84] idle_db_conns_per_s=3 idle_cpu=0.6% busy_db_conns=1465 busy_cpu_s=1.12 errors=0

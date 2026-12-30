@@ -1,0 +1,238 @@
+"""Sequential local execution of a plan."""
+
+import hashlib
+import tempfile
+import time
+import uuid
+from collections.abc import Mapping
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from changesafety.analysis.pipeline import Analysis
+from changesafety.errors import ChangeSafetyError, InputError
+from changesafety.evidence.canonical import digest, to_jsonable
+from changesafety.evidence.junit import to_junit
+from changesafety.executors.checkout import load_tree, materialize
+from changesafety.executors.contract import (
+    CaseResult,
+    ExecutionResult,
+    Outcome,
+    TaskSpec,
+    TestExecutor,
+)
+from changesafety.git.adapter import GitRepo, TreeEntry
+from changesafety.planning.planner import make_plan
+from changesafety.policy.approval import Approval
+from changesafety.policy.verdict import Evidence, evaluate
+from changesafety.storage.local import LocalStore, write_atomic
+
+RUN_SCHEMA = "changesafety.run/v1"
+_NOT_RUN = {"refused": Outcome.REFUSED, "unsupported": Outcome.UNSUPPORTED,
+            "missing": Outcome.UNSUPPORTED}  # fmt: skip
+
+
+def now() -> str:
+    return datetime.now(UTC).isoformat(timespec="milliseconds")
+
+
+def distrust(
+    repo: GitRepo, approval: Approval | None, head: str, attested: str | None
+) -> str | None:
+    if approval is None:
+        return "no approval policy supplied"
+    if approval.trust == "attested":
+        if attested != head:
+            return "head commit was not attested (--trust-head must equal the full commit id)"
+        return None
+    assert approval.protected_ref
+    try:
+        tip = repo.resolve_commit(approval.protected_ref)
+    except InputError:
+        return f"protected ref {approval.protected_ref} not found"
+    return None if repo.is_ancestor(head, tip) else f"head is not on {approval.protected_ref}"
+
+
+def shadow_comparison(
+    plan: dict[str, Any], results: Mapping[str, ExecutionResult]
+) -> dict[str, Any] | None:
+    suite = next((t for t in plan["tasks"] if t["role"] == "full_suite"), None)
+    if suite is None:
+        return None
+    full = results[suite["id"]]
+    selected = [t for t in plan["tasks"] if t["role"] == "selected"]
+    ran = {c.id for t in selected for c in results[t["id"]].cases}
+    failed = sorted(c.id for c in full.cases if c.outcome in ("failed", "error"))
+    complete = full.outcome in (Outcome.SUCCESS, Outcome.TEST_FAILED) and bool(full.cases)
+    return {
+        "comparable": complete,
+        "selected_checks": len(selected),
+        "total_checks": plan["total_checks"],
+        "full_suite_outcome": str(full.outcome),
+        "full_suite_cases": len(full.cases),
+        "selected_cases": len(ran),
+        "full_suite_failures": failed,
+        # Failures the selection would have missed in this run.
+        "missed_failures": [f for f in failed if f not in ran],
+        "selected_checks_passing": sum(
+            results[t["id"]].outcome == Outcome.SUCCESS for t in selected
+        ),
+    }
+
+
+LIMITATIONS = [
+    "Executed as a trusted local subprocess; this is not a sandbox.",
+    "Passing checks do not prove the absence of regressions.",
+    "One run's shadow comparison cannot justify skipping the full suite.",
+]
+
+
+def revalidate(
+    repo_path: Path, stored: dict[str, Any], approval: Approval | None,
+    executors: Mapping[str, TestExecutor],
+) -> tuple[dict[str, Any], Analysis]:  # fmt: skip
+    """Rebuild a plan, which revalidates approval, analyzer, and executor versions."""
+    i = stored["inputs"]
+    plan, analysis = make_plan(repo_path, i["base"], i["head"], approval, executors,
+                               compare=i["compare"], manifest_path=i["manifest_path"])  # fmt: skip
+    if plan["plan_id"] != stored["plan_id"]:
+        raise InputError("plan is stale: approval policy or analyzer changed; create a new plan")
+    return plan, analysis
+
+
+def not_runnable(t: Mapping[str, Any]) -> ExecutionResult | None:
+    if t["disposition"] == "runnable":
+        return None
+    return ExecutionResult(_NOT_RUN[t["disposition"]], t["detail"])
+
+
+def execute_task(
+    t: Mapping[str, Any], executors: Mapping[str, TestExecutor], tree: Mapping[str, TreeEntry],
+    blobs: Mapping[str, bytes], out: Path,
+) -> ExecutionResult:  # fmt: skip
+    out.mkdir(parents=True)
+    spec = TaskSpec(t["id"], t["executor"], t["executor_version"], tuple(t["args"]),
+                    t["timeout_seconds"], t["environment"], tuple(t["allowed_skips"]))  # fmt: skip
+    with tempfile.TemporaryDirectory(prefix="cs-work-", ignore_cleanup_errors=True) as tmp:
+        work = Path(tmp).resolve()
+        try:
+            materialize(tree, blobs, work)
+            return executors[t["executor"]].execute(spec, work, out)
+        except Exception as exc:
+            return ExecutionResult(Outcome.INFRA_FAILED, f"{type(exc).__name__}: {exc}")
+
+
+def task_record(
+    t: Mapping[str, Any], res: ExecutionResult, run_id: str, head: str, n: int, attempt: int,
+    started: str, clock: float, run_dir: Path, rel: str,
+) -> dict[str, Any]:  # fmt: skip
+    artifacts = []
+    for name in res.files:
+        data = (run_dir / rel / name).read_bytes()
+        artifacts.append({"path": f"{rel}/{name}", "bytes": len(data),
+                          "digest": "sha256:" + hashlib.sha256(data).hexdigest()})  # fmt: skip
+    counts: dict[str, int] = {}
+    for c in res.cases:
+        counts[c.outcome] = counts.get(c.outcome, 0) + 1
+    return {
+        "task_id": t["id"], "role": t["role"], "required": t["required"], "revision": head,
+        "executor": t["executor"], "executor_version": t["executor_version"],
+        "attempt_id": f"{run_id}/{n}/{attempt}" if attempt else None,
+        "attempt": attempt,
+        "started_at": started, "finished_at": now(),
+        "duration_ms": round((time.monotonic() - clock) * 1000),
+        "outcome": str(res.outcome), "reason": res.reason, "exit_code": res.exit_code,
+        "coverage": {"collected": res.collected, "counts": counts},
+        "cases": to_jsonable(res.cases),
+        "artifacts": artifacts,
+        "environment": dict(res.environment),
+        "environment_digest": digest(dict(res.environment)) if res.environment else None,
+        "framework": dict(res.framework),
+        **({"final": True} if res.final else {}),
+        **({"cleanup_failed": True} if res.cleanup_failed else {}),
+    }  # fmt: skip
+
+
+def result_from_record(rec: Mapping[str, Any]) -> ExecutionResult:
+    return ExecutionResult(
+        Outcome(rec["outcome"]), rec["reason"], rec["exit_code"],
+        tuple(CaseResult(**c) for c in rec["cases"]), rec["coverage"]["collected"],
+        final=rec.get("final", False), cleanup_failed=rec.get("cleanup_failed", False),
+    )  # fmt: skip
+
+
+def summarize(
+    plan: dict[str, Any], results: Mapping[str, ExecutionResult], records: list[dict[str, Any]]
+) -> dict[str, Any]:
+    decision = evaluate(
+        plan, {k: Evidence(v.outcome, v.cases, v.cleanup_failed) for k, v in results.items()}
+    )
+    return {
+        "state": "FINISHED",
+        "verdict": str(decision.verdict),
+        "flags": list(decision.flags),
+        "environments": sorted(
+            {t["environment_digest"] for t in records if t["environment_digest"]}
+        ),
+        "shadow": shadow_comparison(plan, results),
+        "limitations": list(LIMITATIONS),
+    }
+
+
+def verify(
+    repo_path: Path, plan_id: str, approval: Approval | None, store: LocalStore,
+    executors: Mapping[str, TestExecutor], *, trust_head: str | None = None,
+) -> dict[str, Any]:  # fmt: skip
+    plan, analysis = revalidate(repo_path, store.get_plan(plan_id), approval, executors)
+
+    head = plan["inputs"]["head"]
+    repo = GitRepo(repo_path)
+    refusal = distrust(repo, approval, head, trust_head)
+    run_id = f"run-{uuid.uuid4().hex}"
+    run_dir = store.run_dir(run_id)
+    run_dir.mkdir(parents=True)
+    run: dict[str, Any] = {
+        "schema": RUN_SCHEMA, "kind": "run", "run_id": run_id, "plan_id": plan["plan_id"],
+        "state": "RUNNING", "mode": plan["mode"], "base": plan["effective_base"], "head": head,
+        "started_at": now(), "tasks": [],
+    }  # fmt: skip
+    store.put_run(run)
+    t0 = time.monotonic()
+
+    blobs: dict[str, bytes] = {}
+    setup_error = None
+    if refusal is None and any(t["disposition"] == "runnable" for t in plan["tasks"]):
+        try:
+            blobs = load_tree(repo, analysis.head.tree)
+        except InputError as exc:
+            refusal = str(exc)
+        except ChangeSafetyError as exc:
+            setup_error = str(exc)
+
+    results: dict[str, ExecutionResult] = {}
+    for n, t in enumerate(plan["tasks"]):
+        started, clock = now(), time.monotonic()
+        rel = f"tasks/{n:04d}"
+        failed_pre = [p for p in t["depends_on"] if results[p].outcome != Outcome.SUCCESS]
+        attempted = False
+        if t["disposition"] != "runnable":
+            res = ExecutionResult(_NOT_RUN[t["disposition"]], t["detail"])
+        elif refusal:
+            res = ExecutionResult(Outcome.REFUSED, refusal)
+        elif setup_error:
+            res = ExecutionResult(Outcome.INFRA_FAILED, setup_error)
+        elif failed_pre:
+            res = ExecutionResult(Outcome.SKIPPED, f"prerequisite did not succeed: {failed_pre[0]}")
+        else:
+            attempted = True
+            res = execute_task(t, executors, analysis.head.tree, blobs, run_dir / rel)
+        results[t["id"]] = res
+        run["tasks"].append(task_record(t, res, run_id, head, n, 1 if attempted else 0,
+                                        started, clock, run_dir, rel))  # fmt: skip
+        store.put_run(run)
+
+    run.update(summarize(plan, results, run["tasks"]), finished_at=now(),
+               duration_ms=round((time.monotonic() - t0) * 1000))  # fmt: skip
+    write_atomic(run_dir / "junit.xml", to_junit(run))
+    store.put_run(run)
+    return run

@@ -1,0 +1,111 @@
+# Benchmarks
+
+All workloads are **synthetic**. Raw data: `benchmarks/results/bench.json`.
+Reproduce with `python -m benchmarks.run`.
+
+Environment: Apple M3 Pro (11 cores), macOS 26.5, Python 3.13.9, Git 2.51.2.
+
+## Timing
+
+Random DAG, seed 0, three imports per module, 20 packages. The root module
+changes, so every module is affected. One warm-up, then the median of 5 runs
+(3 for end-to-end).
+
+| Modules | Edges | Build | Traversal | Full analysis | Plan only |
+|---|---|---|---|---|---|
+| 200 | 1,394 | 12 ms | 0.5 ms | 194 ms | 10 ms |
+| 1,000 | 6,994 | 65 ms | 3.1 ms | 541 ms | 49 ms |
+| 3,000 | 20,994 | 207 ms | 11 ms | 1,544 ms | 160 ms |
+
+Three rebuilds per size gave one plan ID. Peak RSS of the whole benchmark
+process was 199 MB.
+
+## Fixtures and selectivity
+
+13 of 13 polyglot scenarios matched their expectations.
+
+Ten components with one check each:
+
+| Topology | Selected | Expected | Missed | Gaps |
+|---|---|---|---|---|
+| sparse | 2/10 | 2 | 0 | 0 |
+| diamond | 4/10 | 4 | 0 | 0 |
+| dense | 10/10 | 10 | 0 | 0 |
+| test only | 1/10 | 1 | 0 | 0 |
+| shared config | 10/10 | 10 | 0 | 0 |
+| unknown import | 1/10 | 1 | 0 | 1 |
+| hidden runtime link | 1/10 | 2 | 1 | 0 |
+
+No topology over-selected. The last row is deliberately constructed: an
+undeclared runtime dependency is missed without any gap.
+
+## Execution
+
+One greenhouse shadow run: 4 of 9 checks selected plus the full suite,
+756 ms total, 126-193 ms per task.
+
+## Limitations
+
+Tiny files, one machine, few repetitions, no tail percentiles. Expectations
+were written by the project's authors. None of this predicts behavior on real code.
+
+## R2 coordination
+
+`python -m benchmarks.r2`, raw output in `benchmarks/results/r2.txt`.
+PostgreSQL 14.19 with `fsync=off`, 240 no-op tasks, one trial per setting.
+
+| Worker threads | Tasks/s |
+|---|---|
+| 1 | 155 |
+| 2 | 265 |
+| 4 | 387 |
+| 8 | 385 |
+
+With 100,000 task rows, claim and expiry queries used their partial indexes
+and ran in under 0.1 ms. Disabling fsync flatters these numbers.
+
+## R3A remote workers
+
+`python -m benchmarks.r3a`, raw output in `benchmarks/results/r3a.txt`.
+Separate worker processes on one M3 Pro ran real pytest tasks from the
+greenhouse fixture: 24 tasks per trial, 3 trials, one warm-up run.
+
+| Workers | Tasks/s (median) | Attempt p50 / p95 | Run p50 / p95 |
+|---|---|---|---|
+| 1 | 5.3 | 176 / 198 ms | 4.3 / 4.5 s |
+| 2 | 9.5 | 200 / 232 ms | 2.5 / 2.7 s |
+| 4 | 15.8 | 233 / 276 ms | 1.5 / 1.5 s |
+
+No errors. An idle acquire call took 5.1 ms (p50) and 9.3 ms (p95). The
+coordinator used 3.8 CPU seconds and peaked at 60 MB. Run p95 comes from only
+12 runs. Loopback networking and `fsync=off` flatter these numbers.
+
+## R3B delivery comparison
+
+`python -m benchmarks.r3b`, raw output in `benchmarks/results/r3b.txt`. Four
+workers, no-op tasks, three interleaved trials per mode. `local-wake` is a
+benchmark-only control where the server waits in memory.
+
+| Mode | Lag p50 / p95 | Tasks/s | Idle DB connections/s |
+|---|---|---|---|
+| Poll every 500 ms (then the default) | 243 / 353 ms | 42-55 | 15 |
+| Poll every 50 ms | 23 / 54 ms | 91-93 | 129 |
+| local-wake | 12 / 13 ms | 93-99 | 8 |
+| Redis Streams | 17 / 21 ms | 77-84 | 3 |
+
+No errors. One machine, one coordinator, 24 lag samples per mode, no
+persistence in either store. No-op tasks exaggerate per-task overhead.
+
+## Pooling and waiting
+
+`python -m benchmarks.pool`, raw output in `benchmarks/results/pool.txt`, same
+workload as the R3B comparison.
+
+| Mode | Lag p50 / p95 | Tasks/s | Idle DB operations/s |
+|---|---|---|---|
+| Before | 246 / 353 ms | 54 | 15 |
+| Pool only | 296 / 504 ms | 76-77 | 14 |
+| Wait only | 12 / 13 ms | 96-99 | 2 |
+| Pool and wait | 6 / 9 ms | 201-211 | 2 |
+
+No errors. These are no-op tasks; with real tests, execution time dominates.

@@ -1,0 +1,30 @@
+version: 1
+python_roots: [src]
+shared_inputs:
+  - paths: [pytest.ini]
+  - paths: [src/greenhouse/service.py]
+    checks: [cache-outage, store-timeout]
+components:
+  moisture: {paths: [src/greenhouse/moisture.py], checks: [cache-outage]}
+  waterlog: {paths: [src/greenhouse/waterlog.py], checks: [store-timeout]}
+  kv: {paths: [src/greenhouse/kv.py], checks: [unit]}
+checks:
+  unit: {executor: pytest, args: [tests/test_service.py], inputs: [tests/test_service.py], timeout_seconds: 60, required: true}
+  cache-outage:
+    executor: failspec
+    args: [contracts/cache-outage.yaml, "sha256:8f39cd154d1b4c712c55bc873da7287ee796053d5aed6b9d9dcb0a181897c114"]
+    inputs: [contracts/cache-outage.yaml]
+    timeout_seconds: 180
+    required: true
+  store-timeout:
+    executor: failspec
+    args: [contracts/store-timeout.yaml, "sha256:a32deb326e3b452778c3a072f809378e0c2ad90cb81fa87c6db7a41cdcee7f66"]
+    inputs: [contracts/store-timeout.yaml]
+    timeout_seconds: 180
+    required: true
+full_suite:
+  executor: pytest
+  args: [tests]
+  inputs: [tests/**]
+  timeout_seconds: 120
+  covers_checks: [unit]

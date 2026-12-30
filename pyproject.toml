@@ -1,0 +1,64 @@
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "changesafety"
+version = "0.6.0"
+description = "Change-impact analysis and trusted local verification"
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+dependencies = ["PyYAML==6.0.5", "pytest==9.2.0"]
+classifiers = ["Private :: Do Not Upload"]
+
+[project.urls]
+Repository = "https://github.com/skandvj/changesafety-py"
+Issues = "https://github.com/skandvj/changesafety-py/issues"
+
+[project.optional-dependencies]
+server = ["psycopg[binary]==3.3.11", "psycopg-pool==3.3.4",
+          "fastapi==0.170.4", "uvicorn==0.58.0",
+          "grpcio==1.86.1", "protobuf==7.37.1", "redis==8.2.1"]
+dev = [
+    "grpcio-tools==1.86.1",
+    "httpx==0.29.0",
+    "hypothesis==6.179.0",
+    "mypy==2.5.0",
+    "ruff==0.17.8",
+    "types-PyYAML==6.0.12.20261229",
+]
+
+[project.scripts]
+changesafety = "changesafety.cli.main:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+changesafety = ["py.typed", "storage/migrations/*.sql", "remote/*.proto"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests/unit", "tests/property", "tests/e2e", "tests/integration"]
+pythonpath = ["."]
+addopts = "-ra --strict-markers --import-mode=importlib"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+extend-exclude = ["examples", "tests/fixtures", "*_pb2*.py"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "C4", "PT", "RUF"]
+
+[tool.mypy]
+strict = true
+python_version = "3.13"
+files = ["src"]
+exclude = ["_pytest_recorder.py", "_pb2"]
+
+[[tool.mypy.overrides]]
+module = ["grpc", "grpc.*", "changesafety.remote.worker_pb2", "changesafety.remote.worker_pb2_grpc"]
+ignore_missing_imports = true
+follow_imports = "skip"

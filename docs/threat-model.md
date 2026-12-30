@@ -1,0 +1,89 @@
+# Threat model
+
+Repository content is treated as untrusted data. The local machine, Git
+binary, and user account are trusted.
+
+| Threat | Control |
+|---|---|
+| Code execution through source | `ast.parse` only |
+| Code execution through YAML | Safe loader; tags, anchors, aliases rejected |
+| Git hooks, filters, fsmonitor, diff drivers | Allowlisted plumbing commands, hardening flags, no checkout or status |
+| Environment injection | Fresh environment for every Git call |
+| Option injection through refs | Leading `-`, `:`, whitespace rejected; `--end-of-options` |
+| Network access | Protocols disabled, lazy fetch off, partial clones rejected |
+| Object substitution | Replace refs and grafts ignored |
+| `git` planted in the working directory | Relative `PATH` entries ignored |
+| Plugin loading | Analyzers and executors registered in code |
+| Path escape | Traversal rejected; symlinks and gitlinks never followed |
+| Resource exhaustion | Versioned limits in `limits.py`, Git timeout and output cap |
+| Terminal spoofing | Control characters in paths rejected; other unprintable text escaped |
+
+## Residual risk
+
+- `ast.parse` and Git process hostile input in the user's account. There is no
+  memory cap or sandbox.
+- Many glob patterns combined with many files can be slow within the limits.
+- Git still reads the repository's own config file, including `include` paths.
+- A repository owned by another user is refused by Git's ownership check.
+
+## Execution (R1B)
+
+Execution runs repository code **with the invoking user's privileges**. It is
+not a sandbox. The boundary is the decision to trust a commit.
+
+| Threat | Control |
+|---|---|
+| Self-approval through the manifest | Approval and state must be outside the repository |
+| Swapped or revoked approval | Plan rebuilt at verify time |
+| Argument injection | Allowlisted flags, relative targets, no shell |
+| Leaked environment secrets | Minimal environment |
+| Checkout filters and hooks | Blobs written directly; symlinks refused |
+| Hung or runaway tests | Timeout, process-group kill, output cap |
+| Tampered stored plan | Digest verified |
+
+Residual: executed tests can reach the network, read and write the user's
+files including the approval file, forge their own results, and escape the
+process group. `protected_ref` is only as trustworthy as the local refs. The
+CI workflow pins actions to commit SHAs and uses no secrets.
+
+## Coordinator (R2)
+
+The API binds to 127.0.0.1 and requires one shared bearer token. Anyone holding
+the token can attest any commit, so use `protected_ref` trust when callers are
+not the owner. Workers have full database access. There is no TLS, rate
+limiting, or per-user authorization. Executed tests run as the same user and
+could read the database socket or the server's environment.
+
+## Remote workers (R3A)
+
+| Threat | Control |
+|---|---|
+| Worker credential used on the client API | Separate tokens |
+| One worker acting for another | Per-worker session token; attempts checked against it |
+| Eavesdropping off host | TLS required beyond loopback |
+| Forged provenance | Coordinator fills identity fields from the plan |
+| Unsupported SUCCESS | Case checks and recomputation from pytest events |
+| Path traversal in uploads or source | Strict names; source paths validated; no links |
+| Oversized input | Message, artifact, quota, and bundle limits |
+| Reading other runs' source | Source served only for a live lease |
+
+Residual risk: anyone with the enrollment token can register, claim any
+capability, and receive source. A dishonest worker can invent passing
+evidence. Session tokens do not expire and cannot be revoked individually.
+Tests still run as the worker's user and could read its memory. Artifacts
+backing evidence are kept forever.
+
+## Redis (R3B)
+
+Only the coordinator connects to Redis. Stream entries carry identifiers and
+grant nothing, so forged entries can waste work but cannot create a lease.
+Use a private network or `rediss://` with authentication. The URL is read from
+the environment and is not logged.
+
+## FailSpec (R4A)
+
+Contracts cannot name hosts, commands, or images. Faults apply only to
+containers created for that experiment. Containers drop capabilities, run as
+nobody, and have no mounts or outside route. The executor process itself
+controls Docker, which is root-equivalent on the host, so enable it only on
+machines meant for that. Containers are not a boundary for hostile code.

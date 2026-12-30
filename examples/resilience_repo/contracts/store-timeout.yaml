@@ -1,0 +1,21 @@
+version: 1
+name: store-timeout
+fixture: greenhouse-service
+workload:
+  route: record-watering
+  warmup: 1
+  baseline_requests: 3
+  requests: 3
+  request_timeout_ms: 3000
+baseline:
+  status: 200
+  fields: {recorded: true}
+fault:
+  type: timeout
+  target: store
+  duration_ms: 10000
+during:
+  status: [200, 503]
+  invariants: [one_record_per_key, acknowledged_records_stored]
+recovery_ms: 5000
+repetitions: {count: 1, min_passing: 1}

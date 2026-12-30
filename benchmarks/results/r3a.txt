@@ -1,0 +1,7 @@
+# macOS-26.5-arm64-arm-64bit-Mach-O arm64 Python 3.13.9
+# 4 runs x 6 real pytest tasks per trial, 3 trials, 1 warm-up run, one task at a time per worker
+workers=1 tasks_per_s=[5.3, 5.4, 5.3] median=5.3 attempt_ms p50=176 p95=198 run_ms p50=4292 p95=4507 errors=0
+workers=2 tasks_per_s=[9.5, 9.5, 8.8] median=9.5 attempt_ms p50=200 p95=232 run_ms p50=2495 p95=2679 errors=0
+workers=4 tasks_per_s=[15.8, 15.6, 15.8] median=15.8 attempt_ms p50=233 p95=276 run_ms p50=1501 p95=1525 errors=0
+idle acquire_ms p50=5.1 p95=9.3 (200 calls)
+coordinator cpu_s=3.8 max_rss_mb=60
