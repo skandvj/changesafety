@@ -1,17 +1,24 @@
 # Architecture
 
-## Before (R1A)
+ChangeSafety has three layers. The analysis and planning core is shared by
+every mode. Checks then run either inside one local process or through a
+coordinator that hands them to workers.
 
 ```mermaid
 flowchart LR
-  G[Git adapter] --> P[Pipeline]
-  P --> M[Manifest v1]
-  P --> R[Python resolver + AST]
-  P --> I[Impact search]
-  P --> O[Report]
+  G[(Git commits)] --> AN[Analysis]
+  AN --> PL[Planning]
+  AP[(Approval file)] --> PL
+  PL --> L[Local runner]
+  PL --> CO[Coordinator]
+  CO --> W[Workers]
+  L --> X[pytest and FailSpec executors]
+  W --> X
+  X --> V[Verdict and evidence]
 ```
 
-## After (R1B)
+## Local mode
+## After
 
 ```mermaid
 flowchart TD
@@ -27,13 +34,15 @@ flowchart TD
   PL --> S[(Local store)]
   S --> RUN[Runner]
   RUN --> X[pytest executor]
+  RUN --> F[FailSpec executor]
   RUN --> V[Verdict]
   V --> S
 ```
 
 `planning/` and `policy/` are pure. Only `executors/` runs repository code.
+The same planner, executors, and verdict logic serve every mode.
 
-## Data flow
+### Data flow
 
 ```mermaid
 sequenceDiagram
@@ -55,13 +64,15 @@ sequenceDiagram
   R-->>U: run record, JUnit, exit code
 ```
 
-## Impact search
+## Analysis and planning cost
+
+### Impact search
 
 Each component has two states. *Touched* can trigger declared dependents.
 *Whole* also affects every member. Membership steps cost zero, so one layered
 breadth-first search reaches the fixpoint and gives shortest explanations.
 
-## Complexity
+### Complexity
 
 | Step | Cost |
 |---|---|
@@ -70,16 +81,15 @@ breadth-first search reaches the fixpoint and gives shortest explanations.
 | Search | O(V + E + C) |
 | Explanations | O(affected x path length) |
 | Task ordering | O((T + D) log T) |
-| Execution | One checkout and one subprocess per task |
+| Execution | One fresh checkout per task |
 
-## Evolution toward R2
+Plans, tasks, attempts, and results are plain serializable records with
+stable IDs. See `docs/contracts.md`.
 
-Plans, tasks, attempts, and results are already plain serializable records
-with stable IDs. A coordinator can store them in PostgreSQL, add lease and
-fencing columns to tasks, and call the same `evaluate` function. See
-`docs/contracts.md`.
+## Coordinator and local workers
 
-## R2 coordinator
+The coordinator stores runs in PostgreSQL. Several workers on the same machine
+can claim tasks in parallel, and unfinished work survives a restart.
 
 ```mermaid
 flowchart LR
@@ -103,7 +113,10 @@ stateDiagram-v2
   RETRY_WAIT --> READY
 ```
 
-## R3A remote workers
+## Remote workers
+
+Remote workers talk only to the coordinator. They need no database access,
+repository checkout, or approval file.
 
 ```mermaid
 flowchart LR
@@ -132,7 +145,11 @@ sequenceDiagram
   C-->>W: ACCEPTED
 ```
 
-## R3B optional Redis delivery
+## Work delivery
+
+By default the coordinator holds an idle worker's request and wakes it when
+work becomes ready in the same process. Redis Streams is an optional
+alternative for delivering those wake-ups.
 
 ```mermaid
 flowchart LR
@@ -141,7 +158,10 @@ flowchart LR
   CO -->|publish and consume hints| R[(Redis Stream)]
 ```
 
-## R4A FailSpec
+## FailSpec
+
+FailSpec is an executor that runs a service in disposable containers and
+disturbs one of its dependencies.
 
 ```mermaid
 flowchart LR

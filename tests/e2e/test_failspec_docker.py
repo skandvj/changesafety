@@ -12,8 +12,8 @@ from changesafety.executors.contract import Outcome, TaskSpec
 from changesafety.executors.failspec_executor import FailSpecExecutor, contract_digest
 from changesafety.failspec import fixture
 from changesafety.failspec.fixture import DockerFixture, Quarantine, docker, docker_ready
+from tests.harness import Harness
 from tests.helpers import GREENHOUSE, Repo, dump
-from tests.r1b import Harness
 
 ROOT = GREENHOUSE.parent / "resilience_repo"
 pytestmark = pytest.mark.skipif(not docker_ready(), reason="needs Docker and failspec images")

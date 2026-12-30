@@ -1,4 +1,4 @@
-"""Child processes for R3A crash tests. Failpoints exist only here."""
+"""Child processes for remote worker crash tests. Failpoints exist only here."""
 
 import os
 import sys

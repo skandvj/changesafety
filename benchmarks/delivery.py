@@ -1,4 +1,4 @@
-"""R3B: PostgreSQL polling versus Redis Streams delivery on the same workload."""
+"""PostgreSQL polling versus Redis Streams delivery on the same workload."""
 
 import platform
 import random
@@ -21,8 +21,8 @@ from changesafety.remote.worker import RemoteWorker
 from changesafety.storage import postgres
 from changesafety.storage.devdb import dev_cluster
 from changesafety.storage.postgres import PgStore, connect, migrate
+from tests.harness import FakeExecutor, Harness
 from tests.helpers import Repo, dump, gh, greenhouse_files
-from tests.r1b import FakeExecutor, Harness
 
 TOKEN = "b" * 32
 WORKERS, TRIALS = 4, 3

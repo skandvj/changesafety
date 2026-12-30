@@ -1,6 +1,6 @@
-# ADR 0011: Remote workers over gRPC
+# ADR 0010: Remote workers over gRPC
 
-**Problem.** R2 workers needed database credentials, the repository, the
+**Problem.** Local workers need database credentials, the repository, the
 approval file, and a shared artifact directory.
 
 **Decision.** Workers speak the versioned `changesafety.worker.v1` gRPC
@@ -17,9 +17,9 @@ service. Only the coordinator touches PostgreSQL, Git, approval, and storage.
   `DEADLINE_EXCEEDED`, and `ABORTED` are retried, with jittered backoff for up
   to 60 seconds. The server refuses calls without a deadline.
 - **Scheduling.** Each task stores required labels (`executor:name@version`,
-  `env:key=value`). `PgStore` gained `claim_for`, which locks the worker row
+  `env:key=value`). `PgStore.claim_for` locks the worker row
   and then one task, enforcing labels, drain state, and the concurrency limit
-  atomically. Existing methods behave as before.
+  atomically.
 - **Results.** The coordinator builds the stored record from its own plan, so a
   worker cannot alter identity, revision, or requiredness. A SUCCESS must be
   backed by passing cases, and for pytest the coordinator recomputes it from
@@ -39,12 +39,11 @@ service. Only the coordinator touches PostgreSQL, Git, approval, and storage.
 (better identity, more setup). Tar archives for source (more parsing hazards).
 Object storage for artifacts (unneeded at this size).
 
-**Trade-offs.** Workers poll. Each RPC makes several short database
-connections. Whole source trees are held in memory.
+**Trade-offs.** Each RPC makes several short database operations. Whole source trees are held in memory.
 
 **Failure modes.** A task no worker can run waits indefinitely. An outage
 longer than a lease stops running tests and consumes an attempt. A dishonest
 worker can still fabricate consistent evidence.
 
 **Validation.** `tests/integration/test_remote.py` and
-`benchmarks/results/r3a.txt`.
+`benchmarks/results/remote_workers.txt`.

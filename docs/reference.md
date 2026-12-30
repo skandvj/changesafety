@@ -13,11 +13,11 @@ keys or entries, YAML anchors, aliases, and tags are rejected.
 | `components.<id>.paths`, `.checks` | yes | Owned paths and mapped check IDs. Either list may be empty |
 | `checks.<id>` | yes | `executor`, `args`, `inputs`, `timeout_seconds`, `required`; optional `depends_on`, `label` |
 | `external_imports` | no | Third-party import names or dotted prefixes |
-| `ignored_paths` | no | Ignore requests, reported only |
+| `ignored_paths` | no | Ignore requests. Honored only for documentation approved in `ignored_docs` |
 | `shared_inputs` | no | List of `{paths, checks}`; omitting `checks` means all checks |
 | `component_dependencies` | no | List of `{dependent, target}` |
 | `full_suite` | no | `executor`, `args`, `inputs`, `timeout_seconds`, optional `covers_checks` |
-| `policy` | no | String map, recorded for later phases |
+| `policy` | no | String map. Recorded but has no effect on behavior |
 
 A path may belong to several components. Analysis only records check arguments;
 `verify` runs them after approval.

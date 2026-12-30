@@ -1,4 +1,4 @@
-# ADR 0008: Planning, approval, and verdicts
+# ADR 0007: Planning, approval, and verdicts
 
 **Problem.** A manifest inside the repository can weaken its own requirements.
 
@@ -28,5 +28,5 @@ routine manifest edits need sign-off.
 **Failure modes.** Root commits identify a lineage, so a fork shares them.
 `protected_ref` trusts local refs.
 
-**Validation.** `tests/e2e/test_r1b_acceptance.py` and an exhaustive pairwise
+**Validation.** `tests/e2e/test_verification_acceptance.py` and an exhaustive pairwise
 precedence test.

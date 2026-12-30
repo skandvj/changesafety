@@ -119,7 +119,7 @@ def test_manifest_diff():
     assert (f.field, f.base, f.head) == ("required", True, False)
 
 
-def test_handbook_example_manifest():
+def test_example_manifest():
     text = """
 version: 1
 python_roots: [src]

@@ -1,4 +1,4 @@
-# ADR 0014: FailSpec resilience executor
+# ADR 0013: FailSpec resilience executor
 
 **Problem.** Unit tests rarely show how a service behaves when a dependency
 fails.
@@ -35,7 +35,7 @@ dependencies are Redis. Requests are sequential. The application container can
 reach Toxiproxy's control port inside the network, so this suits trusted code
 only; the executor confirms the fault is still active after the workload.
 
-**Not covered here.** Worker interruption tests
-ChangeSafety itself and is covered by the W1 tests.
+**Not covered here.** Interrupting a ChangeSafety worker is covered by the
+remote worker tests.
 
 **Validation.** `tests/unit/test_failspec.py`, `tests/e2e/test_failspec_docker.py`.

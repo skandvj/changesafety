@@ -1,4 +1,4 @@
-"""R3B: Redis Streams delivery against real Redis and PostgreSQL."""
+"""Redis Streams delivery against real Redis and PostgreSQL."""
 
 import multiprocessing
 import shutil

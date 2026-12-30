@@ -1,7 +1,5 @@
 # ADR 0003: Import resolution
 
-Status: implemented in R1A, 2026-12-29.
-
 These points define how imports are resolved:
 
 1. **Identity.** Modules are keyed by repository path.

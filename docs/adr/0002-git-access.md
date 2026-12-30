@@ -1,7 +1,5 @@
 # ADR 0002: Git access
 
-Status: implemented in R1A, 2026-12-29.
-
 - `--repo` must be a repository root or bare repository. Parent directories
   are not searched.
 - Refs containing `:` or `\` are rejected, which excludes `rev:path` and

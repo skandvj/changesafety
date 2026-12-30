@@ -1,4 +1,4 @@
-"""R3A measurements: 1, 2, and 4 worker processes running real pytest over gRPC."""
+"""Remote worker measurements: 1, 2, and 4 worker processes running real pytest over gRPC."""
 
 import platform
 import resource
@@ -15,8 +15,8 @@ from changesafety.remote.server import RemoteServer, WorkerService
 from changesafety.remote.worker import RemoteWorker
 from changesafety.storage.devdb import dev_cluster
 from changesafety.storage.postgres import PgStore, connect, migrate
+from tests.harness import Harness
 from tests.helpers import Repo, dump, gh, greenhouse_files
-from tests.r1b import Harness
 
 TOKEN = "b" * 32
 RUNS, TRIALS = 4, 3
@@ -58,7 +58,7 @@ def main() -> None:
               f"{TRIALS} trials, 1 warm-up run, one task at a time per worker")  # fmt: skip
         total = RUNS * len(plan["tasks"])
         for n in (1, 2, 4):
-            procs = [subprocess.Popen([sys.executable, "-m", "benchmarks.r3a", addr])
+            procs = [subprocess.Popen([sys.executable, "-m", "benchmarks.remote_workers", addr])
                      for _ in range(n)]  # fmt: skip
             try:
                 while len([w for w in store.list_workers() if w["state"] == "ACTIVE"]) < n:

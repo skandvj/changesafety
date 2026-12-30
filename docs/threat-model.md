@@ -26,7 +26,7 @@ binary, and user account are trusted.
 - Git still reads the repository's own config file, including `include` paths.
 - A repository owned by another user is refused by Git's ownership check.
 
-## Execution (R1B)
+## Execution
 
 Execution runs repository code **with the invoking user's privileges**. It is
 not a sandbox. The boundary is the decision to trust a commit.
@@ -46,7 +46,7 @@ files including the approval file, forge their own results, and escape the
 process group. `protected_ref` is only as trustworthy as the local refs. The
 CI workflow pins actions to commit SHAs and uses no secrets.
 
-## Coordinator (R2)
+## Coordinator
 
 The API binds to 127.0.0.1 and requires one shared bearer token. Anyone holding
 the token can attest any commit, so use `protected_ref` trust when callers are
@@ -54,7 +54,7 @@ not the owner. Workers have full database access. There is no TLS, rate
 limiting, or per-user authorization. Executed tests run as the same user and
 could read the database socket or the server's environment.
 
-## Remote workers (R3A)
+## Remote workers
 
 | Threat | Control |
 |---|---|
@@ -73,14 +73,14 @@ evidence. Session tokens do not expire and cannot be revoked individually.
 Tests still run as the worker's user and could read its memory. Artifacts
 backing evidence are kept forever.
 
-## Redis (R3B)
+## Redis
 
 Only the coordinator connects to Redis. Stream entries carry identifiers and
 grant nothing, so forged entries can waste work but cannot create a lease.
 Use a private network or `rediss://` with authentication. The URL is read from
 the environment and is not logged.
 
-## FailSpec (R4A)
+## FailSpec
 
 Contracts cannot name hosts, commands, or images. Faults apply only to
 containers created for that experiment. Containers drop capabilities, run as

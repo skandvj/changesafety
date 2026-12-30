@@ -1,7 +1,7 @@
-# ADR 0012: Optional Redis Streams delivery
+# ADR 0011: Optional Redis Streams delivery
 
-**Problem.** Idle workers poll PostgreSQL. Polling slowly delays dispatch and
-polling quickly loads the database.
+**Problem.** If idle workers poll PostgreSQL, slow polling delays dispatch and
+fast polling loads the database.
 
 **Decision.** Offer Redis Streams as an opt-in experiment, off by default.
 
@@ -27,9 +27,10 @@ polling quickly loads the database.
 `LISTEN/NOTIFY`.
 
 **Evidence.** See `docs/benchmark-method.md`. Redis cut median dispatch lag
-from 243 ms to 17 ms against default polling and reduced idle database
+from 243 ms to 17 ms against 500 ms polling and reduced idle database
 traffic. A simple in-process wake-up matched that latency and had higher
-throughput. Redis therefore stays off by default. It would earn its place with
+throughput. That wake-up is the default (ADR 0012) and Redis stays off.
+It would earn its place with
 several coordinators or other consumers of the same events.
 
 **Trade-offs.** A second system to run, extra writes per task, and one server
@@ -39,4 +40,4 @@ thread per waiting acquire.
 worker capabilities, hints are passed along and that worker falls back to the
 database. The 100,000-entry cap can trim old entries; reconciliation repairs it.
 
-**Validation.** `tests/integration/test_streams.py`, `benchmarks/results/r3b.txt`.
+**Validation.** `tests/integration/test_streams.py`, `benchmarks/results/delivery.txt`.

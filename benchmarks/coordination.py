@@ -1,4 +1,4 @@
-"""Synthetic R2 measurements: query plans and claim/complete throughput."""
+"""Synthetic coordination measurements: query plans and claim/complete throughput."""
 
 import sys
 import tempfile
@@ -10,8 +10,8 @@ from changesafety.executors.contract import ExecutionResult, Outcome
 from changesafety.executors.runner import now, task_record
 from changesafety.storage.devdb import dev_cluster
 from changesafety.storage.postgres import CLAIM_SQL, EXPIRED_SQL, PgStore, connect, migrate
+from tests.harness import Harness
 from tests.helpers import Repo, gh, greenhouse_files
-from tests.r1b import Harness
 
 
 def main() -> None:

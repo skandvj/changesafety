@@ -1,4 +1,4 @@
-"""Classify manifest ignore requests. R1A never honors them."""
+"""Classify manifest ignore requests. Analysis never honors them."""
 
 from collections.abc import Iterable
 from pathlib import PurePosixPath

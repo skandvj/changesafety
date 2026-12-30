@@ -1,7 +1,7 @@
 """Local file store for plans and runs.
 
 Layout: plans/<hex>.json, runs/<run_id>/{run.json, junit.xml, tasks/<n>/...}.
-Records are written atomically. A later phase can put the same records in PostgreSQL.
+Records are written atomically.
 """
 
 import json

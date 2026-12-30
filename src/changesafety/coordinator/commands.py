@@ -1,4 +1,4 @@
-"""Implementations of the R2 CLI commands. Secrets come from the environment."""
+"""Implementations of the coordinator CLI commands. Secrets come from the environment."""
 
 import argparse
 import logging

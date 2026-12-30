@@ -10,8 +10,8 @@ import pytest
 from changesafety.cli.main import main
 from changesafety.executors.contract import Outcome, TaskSpec
 from changesafety.executors.pytest_executor import PytestExecutor, normalize
+from tests.harness import Harness, outcomes
 from tests.helpers import gh
-from tests.r1b import Harness, outcomes
 
 EX = PytestExecutor()
 

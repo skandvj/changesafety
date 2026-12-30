@@ -1,4 +1,4 @@
-# ADR 0009: Local execution and pytest evidence
+# ADR 0008: Local execution and pytest evidence
 
 **Problem.** Exit code 0 does not show that the required tests ran.
 
@@ -15,7 +15,7 @@ With recorded collection errors this is `TEST_FAILED`; otherwise `CANCELED`.
 machinery; deferred).
 
 **Trade-offs.** Tests share the interpreter that runs ChangeSafety. Third-party
-pytest plugins are not autoloaded. Tasks run one at a time with no retries.
+pytest plugins are not autoloaded. In local mode tasks run one at a time with no retries.
 
 **Failure modes.** Test code can forge recorder output, escape the process
 group with `setsid`, or read the approval file. Hence trusted code only.

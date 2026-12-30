@@ -1,7 +1,7 @@
-# ADR 0013: Connection pooling and server-side waiting
+# ADR 0012: Connection pooling and server-side waiting
 
-**Problem.** Every database operation opened a new connection, and idle
-workers polled.
+**Problem.** Opening a database connection per operation is expensive, and
+polling for work delays dispatch.
 
 **Decision.**
 

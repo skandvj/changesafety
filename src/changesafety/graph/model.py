@@ -11,7 +11,7 @@ from changesafety.evidence.canonical import digest
 
 
 class Resolution(StrEnum):
-    """How a relationship was established. R1B produces STATIC and DECLARED."""
+    """How a relationship was established. Analysis produces STATIC and DECLARED."""
 
     STATIC = "static"
     DECLARED = "declared"

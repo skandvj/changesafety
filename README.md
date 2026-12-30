@@ -84,7 +84,7 @@ State goes to `~/.local/state/changesafety` unless `--state-dir` is given.
 | 3 | ERROR |
 | 4 | Invalid input or configuration |
 
-## Durable mode (R2)
+## Durable mode
 
 Requires PostgreSQL binaries on `PATH`. For a self-contained demo:
 
@@ -103,7 +103,7 @@ changesafety worker --repo REPO --approval APPROVAL
 
 The API listens on `127.0.0.1:8765`. See [contracts](docs/contracts.md).
 
-## Remote workers (R3A)
+## Remote workers
 
 ```sh
 python examples/remote_demo.py
@@ -125,17 +125,17 @@ current tasks.
 The coordinator reuses up to 10 database connections (`--db-pool`) and holds
 idle workers' requests until work arrives (`--no-wait` turns that off).
 
-### Optional Redis delivery (R3B)
+### Optional Redis delivery
 
 ```sh
 python examples/remote_demo.py --redis
 ```
 
 For your own setup, set `CHANGESAFETY_REDIS_URL` and add `--redis` to `serve`.
-It is off by default; see [ADR 0012](docs/adr/0012-redis-delivery.md) for the
+It is off by default; see [ADR 0011](docs/adr/0011-redis-delivery.md) for the
 measurements.
 
-## Resilience checks (R4A)
+## Resilience checks
 
 Requires Docker.
 

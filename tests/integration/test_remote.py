@@ -1,4 +1,4 @@
-"""R3A: remote workers over real gRPC and PostgreSQL."""
+"""Remote workers over real gRPC and PostgreSQL."""
 
 import os
 import shutil
@@ -25,8 +25,8 @@ from changesafety.remote.protocol import MAX_ARTIFACT, sha256
 from changesafety.remote.server import RemoteServer, WorkerService
 from changesafety.remote.worker import Rejected, RemoteWorker, Unavailable, capabilities
 from changesafety.storage.postgres import PgStore, Settings, requirements
+from tests.harness import FakeExecutor, Harness
 from tests.helpers import dump, polyglot_files
-from tests.r1b import FakeExecutor, Harness
 
 ENROLL = "e" * 32
 ROOT = Path(__file__).parents[2]

@@ -11,8 +11,8 @@ from changesafety.executors.contract import ExecutionResult
 from changesafety.executors.runner import now, task_record
 from changesafety.storage.devdb import dev_cluster
 from changesafety.storage.postgres import PgStore, Settings, connect, migrate
+from tests.harness import FakeExecutor, Harness
 from tests.helpers import Repo, dump, gh, greenhouse_files
-from tests.r1b import FakeExecutor, Harness
 
 FAST = Settings(lease_seconds=30, max_attempts=3, backoff_seconds=0)
 

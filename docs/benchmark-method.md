@@ -49,10 +49,11 @@ One greenhouse shadow run: 4 of 9 checks selected plus the full suite,
 Tiny files, one machine, few repetitions, no tail percentiles. Expectations
 were written by the project's authors. None of this predicts behavior on real code.
 
-## R2 coordination
+## Coordination
 
-`python -m benchmarks.r2`, raw output in `benchmarks/results/r2.txt`.
-PostgreSQL 14.19 with `fsync=off`, 240 no-op tasks, one trial per setting.
+`python -m benchmarks.coordination`, raw output in `benchmarks/results/coordination.txt`.
+PostgreSQL 14.19 with `fsync=off`, 240 no-op tasks, one trial per setting,
+measured without connection pooling.
 
 | Worker threads | Tasks/s |
 |---|---|
@@ -64,11 +65,12 @@ PostgreSQL 14.19 with `fsync=off`, 240 no-op tasks, one trial per setting.
 With 100,000 task rows, claim and expiry queries used their partial indexes
 and ran in under 0.1 ms. Disabling fsync flatters these numbers.
 
-## R3A remote workers
+## Remote workers
 
-`python -m benchmarks.r3a`, raw output in `benchmarks/results/r3a.txt`.
+`python -m benchmarks.remote_workers`, raw output in `benchmarks/results/remote_workers.txt`.
 Separate worker processes on one M3 Pro ran real pytest tasks from the
-greenhouse fixture: 24 tasks per trial, 3 trials, one warm-up run.
+greenhouse fixture, before connection pooling and server-side waiting were
+added: 24 tasks per trial, 3 trials, one warm-up run.
 
 | Workers | Tasks/s (median) | Attempt p50 / p95 | Run p50 / p95 |
 |---|---|---|---|
@@ -80,9 +82,9 @@ No errors. An idle acquire call took 5.1 ms (p50) and 9.3 ms (p95). The
 coordinator used 3.8 CPU seconds and peaked at 60 MB. Run p95 comes from only
 12 runs. Loopback networking and `fsync=off` flatter these numbers.
 
-## R3B delivery comparison
+## Delivery comparison
 
-`python -m benchmarks.r3b`, raw output in `benchmarks/results/r3b.txt`. Four
+`python -m benchmarks.delivery`, raw output in `benchmarks/results/delivery.txt`. Four
 workers, no-op tasks, three interleaved trials per mode. `local-wake` is a
 benchmark-only control where the server waits in memory.
 
@@ -99,7 +101,7 @@ persistence in either store. No-op tasks exaggerate per-task overhead.
 ## Pooling and waiting
 
 `python -m benchmarks.pool`, raw output in `benchmarks/results/pool.txt`, same
-workload as the R3B comparison.
+workload as the delivery comparison.
 
 | Mode | Lag p50 / p95 | Tasks/s | Idle DB operations/s |
 |---|---|---|---|

@@ -1,6 +1,7 @@
-# ADR 0007: Artifacts, declared dependencies, and compatibility
+# ADR 0006: Artifacts, declared dependencies, and compatibility
 
-**Problem.** Non-Python files were invisible to the graph.
+**Problem.** Changes to non-Python files can affect code, and code changes can
+affect those files.
 
 **Decision.**
 - Every tracked file is classified. Manifest v2 adds `analyzers`, `artifacts`,
@@ -27,15 +28,11 @@ can PASS. A declaration is trusted, not verified.
 
 - Manifest v1 is accepted with its original meaning. Classification is
   informational there (`out_of_scope`).
-- The report schema stays `changesafety.analysis/v1`; fields were only added.
-  Keys keep their names (`affected_modules`, `is_module`, step kind `import`).
-- Digests differ from 0.1.0.
-- Behavior changes for v1: an empty source root is a gap; `import ns` depends on
-  the namespace's contents; a shared input with no checks leaves the path
-  unowned; unsupported versions have a new error message.
+- Report keys keep Python-flavored names (`affected_modules`, `is_module`,
+  step kind `import`) for both manifest versions.
 - To migrate, set `version: 2`, move `python_roots` and `external_imports`
   under `analyzers.python`, and declare coverage. The migrating commit itself
   has a `global_manifest_change` gap.
 
-**Validation.** 13 pre-registered scenarios in
-`tests/fixtures/polyglot_expected.yaml` and the unchanged R1A suite.
+**Validation.** 13 scenarios with expected results in
+`tests/fixtures/polyglot_expected.yaml`.

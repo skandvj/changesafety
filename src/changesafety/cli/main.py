@@ -128,7 +128,7 @@ def _failspec(args: argparse.Namespace) -> int:
     return 0
 
 
-def _r1b(args: argparse.Namespace) -> int:
+def _verification(args: argparse.Namespace) -> int:
     import yaml
 
     from changesafety.analysis.pipeline import run_analysis
@@ -185,7 +185,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 raise InputError("install the 'server' extra: pip install -e '.[server]'") from None
             return commands.run(args)
         if args.command != "analyze":
-            return _r1b(args)
+            return _verification(args)
         report = analyze(
             args.repo,
             args.base,

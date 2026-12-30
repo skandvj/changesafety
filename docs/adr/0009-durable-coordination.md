@@ -1,4 +1,4 @@
-# ADR 0010: Durable coordination on PostgreSQL
+# ADR 0009: Durable coordination on PostgreSQL
 
 **Problem.** Local runs lose progress on a crash and execute serially.
 
@@ -15,20 +15,20 @@ attempts with exponential backoff. Other outcomes are final.
   `duplicate`, even after expiry.
 - **Submission.** The server builds plans itself for one configured repository.
   Clients never upload plans.
-- **Scope of tables.** Only tables R2 uses exist. Graph snapshots stay inside
-  the plan's analysis digest; there is no outbox or workers table yet.
+- **Scope of tables.** Graph snapshots are not stored; the plan records the
+  analysis digest.
 - **States.** Runs start in `RUNNING` because planning happens beforehand.
-- **Access.** psycopg with plain SQL; one connection per operation.
+- **Access.** psycopg with plain SQL.
 
 **Alternatives.** Locking only task rows everywhere (more parallelism, harder
 finalization). SQLAlchemy and Alembic (more machinery). A message broker
-(deferred to R3B).
+(available as an option; see ADR 0011).
 
-**Trade-offs.** Completions within one run are serialized. Opening a connection
-per call caps throughput. Workers talk to the database directly.
+**Trade-offs.** Completions within one run are serialized. Local workers talk to
+the database directly.
 
 **Failure modes.** A task can execute twice if a worker stalls past its lease;
 only one result is accepted. If a worker is killed with SIGKILL, its test
 subprocess can outlive it. A single database is a single point of failure.
 
-**Validation.** `tests/integration/` and `benchmarks/results/r2.txt`.
+**Validation.** `tests/integration/` and `benchmarks/results/coordination.txt`.

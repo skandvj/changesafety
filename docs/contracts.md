@@ -61,17 +61,7 @@ Precedence: FAIL, ERROR, INCONCLUSIVE, PASS. Optional tasks only add flags.
 Relative paths with optional `::selector`, plus `-x`, `--strict-markers`,
 `--strict-config`. Environment keys: `python` (e.g. `"3.13"`), `platform`.
 
-## Mapping to R2
-
-| Now | Later |
-|---|---|
-| `plans/<id>.json` | `plans` table keyed by digest |
-| `run.json` tasks | `runs`, `tasks`, `task_dependencies` |
-| `attempt_id` | `attempts` plus fencing token |
-| `TaskSpec` / `ExecutionResult` | RPC payloads |
-| `evaluate(plan, results)` | Unchanged finalizer |
-
-## Coordinator API (R2)
+## Coordinator API
 
 All `/v1` routes need `Authorization: Bearer $CHANGESAFETY_API_TOKEN`.
 
@@ -84,7 +74,10 @@ All `/v1` routes need `Authorization: Bearer $CHANGESAFETY_API_TOKEN`.
 | `GET /v1/runs/{id}` | Run record plus `run_state`, `task_states`, `attempts`, `events` |
 | `POST /v1/runs/{id}/cancel` | Cancel pending work and signal running tasks |
 | `GET /v1/runs/{id}/junit` | JUnit XML of a finished run |
-| `GET /v1/metrics` | Counts by state |
+| `GET /v1/metrics` | Counts by state, plus `db_pool` and `dispatch` (Redis) sections when enabled |
+| `GET /v1/runs/{id}/artifacts/{path}` | Stored artifact of a run |
+| `GET /v1/workers` | Registered remote workers |
+| `POST /v1/workers/{id}/drain` | Stop giving a worker new tasks |
 
 Errors: 400 invalid, 401 unauthorized, 404 unknown, 409 conflict or stale plan,
 422 malformed body, 503 database unavailable.
@@ -92,7 +85,7 @@ Errors: 400 invalid, 401 unauthorized, 404 unknown, 409 conflict or stale plan,
 Worker protocol (`PgStore`): `claim`, `heartbeat` -> ok/cancel/lost,
 `complete` -> accepted/duplicate/rejected, `reap`.
 
-## Remote workers (R3A)
+## Remote workers
 
 Schema: `src/changesafety/remote/worker.proto`. Regenerate bindings with
 `scripts/gen_proto.sh`.
@@ -118,30 +111,24 @@ Credentials travel as `authorization: Bearer <token>` metadata.
 | INVALID_ARGUMENT | Malformed request, bad digest, no deadline | No |
 | ALREADY_EXISTS | Different content under the same artifact name | No |
 
+`AcquireTask` can wait up to 5 seconds for work (`wait_ms`).
+`RegisterReply.acquire_wait_ms` advertises that limit. `--no-wait` on the
+server turns waiting off.
+
 Limits: 16 MiB per message, 50 MB per artifact, 8 artifacts and 100 MB per
 attempt, 32 concurrent tasks per worker, 600 s maximum deadline.
 
-Added HTTP routes: `GET /v1/workers`, `POST /v1/workers/{id}/drain`,
-`GET /v1/runs/{id}/artifacts/{path}`.
-
-## Redis delivery (R3B, optional)
+## Optional Redis delivery
 
 Enable with `serve --grpc ... --redis` and `CHANGESAFETY_REDIS_URL`.
 
 - Stream `changesafety:ready`, consumer group `workers`, one consumer per
   worker ID. Entries hold only `run` and `task`.
-- `RegisterReply.acquire_wait_ms` and `AcquireRequest.wait_ms` let the server
-  hold an acquire open for up to 5 seconds. Older clients send 0.
-- `/v1/metrics` gains a `dispatch` section with `degraded`, `outbox_backlog`,
+- The `dispatch` section of `/v1/metrics` has `degraded`, `outbox_backlog`,
   and counters such as `published`, `delivered`, `stale`, `reclaimed`, and
   `fallback_polls`.
 
-## Pooling and waiting
-
-`serve --grpc` now offers a 5-second acquire wait by default. `/v1/metrics`
-includes a `db_pool` section when pooling is on.
-
-## FailSpec (R4A)
+## FailSpec
 
 Check: `executor: failspec`, `args: [path.yaml, "sha256:..."]`. Get the digest
 with `changesafety failspec check FILE`. Examples are in

@@ -1,4 +1,4 @@
-"""End-to-end R1A analysis: commits in, deterministic facts out."""
+"""End-to-end analysis: commits in, deterministic facts out."""
 
 import sys
 from collections import Counter, defaultdict

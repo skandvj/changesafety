@@ -1,4 +1,4 @@
-"""R2 acceptance (D1-D6) against real PostgreSQL."""
+"""Coordination acceptance tests against real PostgreSQL."""
 
 import multiprocessing
 import os

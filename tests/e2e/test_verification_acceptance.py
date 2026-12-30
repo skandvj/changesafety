@@ -1,12 +1,12 @@
-"""R1B acceptance matrix, using a scripted executor."""
+"""Acceptance tests for planning and verification, using a scripted executor."""
 
 import pytest
 
 from changesafety.errors import ConfigError, InputError
 from changesafety.executors.contract import CaseResult, ExecutionResult, Outcome
 from changesafety.executors.runner import verify
+from tests.harness import FakeExecutor, Harness, codes, outcomes, task_ids
 from tests.helpers import gh
-from tests.r1b import FakeExecutor, Harness, codes, outcomes, task_ids
 
 SUITE = "@full-suite"
 

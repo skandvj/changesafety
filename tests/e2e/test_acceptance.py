@@ -1,4 +1,4 @@
-"""R1A acceptance matrix."""
+"""Acceptance tests for impact analysis."""
 
 import json
 import subprocess

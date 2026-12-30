@@ -1,7 +1,6 @@
-# ADR 0006: Analyzer interface and registry
+# ADR 0005: Analyzer interface and registry
 
-**Problem.** The pipeline called the Python builder directly, so a second
-language would have meant editing the pipeline.
+**Problem.** Supporting more languages should not require editing the pipeline.
 
 **Decision.** One `ArtifactAnalyzer` protocol with `select` (which blobs to
 read) and `analyze` (return normalized nodes, edges, and gaps). Analyzers are

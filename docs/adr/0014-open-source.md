@@ -1,4 +1,4 @@
-# ADR 0015: Open-source publication
+# ADR 0014: Open-source publication
 
 Status: accepted, 2026-12-29.
 

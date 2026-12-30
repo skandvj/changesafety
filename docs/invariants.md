@@ -2,13 +2,13 @@
 
 | # | Invariant | Status |
 |---|---|---|
-| 1 | At most one accepted result per task | Enforced by primary key (R2) |
-| 2 | Stale tokens rejected | Enforced (R2) |
+| 1 | At most one accepted result per task | Enforced by primary key |
+| 2 | Stale tokens rejected | Enforced |
 | 3 | No task before its prerequisites | Enforced |
 | 4 | Unverified required checks never PASS | Enforced |
-| 5 | Committed transitions survive restart | Enforced (R2) |
-| 6 | Evidence matches provenance | Coordinator fills provenance and verifies digests (R3A) |
-| 7 | No duplicate accepted results | Enforced for resubmitted results (R2) |
+| 5 | Committed transitions survive restart | Enforced |
+| 6 | Evidence matches provenance | Coordinator fills provenance and verifies digests |
+| 7 | No duplicate accepted results | Enforced for resubmitted results |
 | 8 | Failures not retried away | Only infrastructure failures retry |
 | 9 | Unknown coverage visible and conservative | Enforced |
 | 10 | No production targets | Not enforceable for executed tests; see threat model |
