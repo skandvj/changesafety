@@ -8,6 +8,17 @@ Notable changes to ChangeSafety are recorded here. The format follows
 
 ### Added
 
+- Per-test selection for local `check` and `verify`. The default is shadow:
+  the full suite still runs, and the report shows which tests would have
+  been chosen. Set `test_selection: selected` in the approval file to run
+  only those tests. A missing recording or a selector error runs every test.
+  See `docs/test-selection.md`. Clean score on unused projects: 97/100
+  caught, 79/100 fully safe.
+- `changesafety check`, which analyzes, plans, and verifies one change and
+  prints a short result. `--base` and `--head` default to `HEAD~1` and `HEAD`.
+- Friendlier command-line help: grouped commands, flag descriptions, examples,
+  `--json`, `CHANGESAFETY_APPROVAL`, and `NO_COLOR`.
+
 - Experimental `verify --record-usage`, which records the files each test file
   uses and reports, for advice only, which test files an earlier recording
   would have selected. See `docs/usage-recording.md` and
@@ -32,6 +43,8 @@ Notable changes to ChangeSafety are recorded here. The format follows
 
 ### Changed
 
+- `analyze`, `plan`, `approval-template`, and `check` default `--base` to
+  `HEAD~1` and `--head` to `HEAD`.
 - The dashboard refuses to send the API token over plain HTTP to another
   machine and gives up on a silent coordinator after 15 seconds
   (`CHANGESAFETY_TIMEOUT_SECONDS`).

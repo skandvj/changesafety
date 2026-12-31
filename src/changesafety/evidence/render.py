@@ -157,6 +157,63 @@ def _usage(u: dict[str, Any]) -> list[str]:
     return out
 
 
+_TONE = {
+    "PASS": "32",
+    "SUCCESS": "32",
+    "FAIL": "31",
+    "TEST_FAILED": "31",
+    "ERROR": "31",
+    "INCONCLUSIVE": "33",
+    "INFRA_FAILED": "31",
+    "TIMED_OUT": "31",
+}
+
+
+def _paint(text: str, tone: str, color: bool) -> str:
+    return f"\033[{tone}m{text}\033[0m" if color and tone else text
+
+
+def render_check(
+    report: dict[str, Any], plan: dict[str, Any], run: dict[str, Any], *, color: bool = False
+) -> str:
+    """Short everyday result for `changesafety check`."""
+    cmp = report["comparison"]
+    base, head = cmp["base"]["commit"], cmp["head"]["commit"]
+    verdict = str(run.get("verdict", "none"))
+    out = [
+        "ChangeSafety",
+        f"  change   {base[:12]} → {head[:12]}",
+        f"  mode     {plan['mode']}",
+        f"  plan     {plan['plan_id']}",
+        f"  run      {run['run_id']}",
+        "",
+        f"Changed ({len(report['changed_files'])})",
+    ]
+    for f in report["changed_files"]:
+        out.append(safe(f"  {f['status']:<12} {f['path']}"))
+    names = [c["component"] for c in report["affected_components"]]
+    out += ["", f"Affected ({len(names)})"]
+    out.append("  " + (", ".join(names) if names else "none"))
+    out += ["", f"Checks ({len(run['tasks'])})"]
+    for t in run["tasks"]:
+        outcome = str(t["outcome"])
+        mark = _paint(safe(f"{outcome:<13}"), _TONE.get(outcome, ""), color)
+        out.append(f"  {mark} {safe(t['task_id'])}")
+    if s := run.get("shadow"):
+        missed = len(s["missed_failures"])
+        out += [
+            "",
+            f"Shadow: selected {s['selected_checks']} of {s['total_checks']} checks; "
+            f"failures missed by selection: {missed}",
+        ]
+    if line := _selection_line(run.get("selection")):
+        out += ["", line]
+    out += ["", _paint(safe(verdict), _TONE.get(verdict, ""), color)]
+    if verdict != "PASS":
+        out.append("Run with --verbose to see the full analysis, plan, and evidence.")
+    return "\n".join(line if "\033[" in line else safe(line) for line in out) + "\n"
+
+
 def render_run(run: dict[str, Any]) -> str:
     out = [
         f"ChangeSafety run {run['run_id']}",
@@ -173,5 +230,23 @@ def render_run(run: dict[str, Any]) -> str:
                 f"failures missed by selection: {len(s['missed_failures'])}"]  # fmt: skip
     if u := run.get("usage"):
         out += ["", *_usage(u)]
+    if line := _selection_line(run.get("selection")):
+        out += ["", line]
+        if missed := (run.get("selection") or {}).get("missed_failures"):
+            out.append(f"  Failures the test selection would have missed: {len(missed)}")
     out += ["", f"Verdict: {run.get('verdict', 'none (run ' + run['state'] + ')')}"]
     return "\n".join(safe(line) for line in out) + "\n"
+
+
+def _selection_line(sel: dict[str, Any] | None) -> str | None:
+    if not sel:
+        return None
+    mode = sel.get("mode", "shadow")
+    status = sel.get("status")
+    if status == "compared":
+        n, total = len(sel.get("tests", [])), sel.get("total", 0)
+        ran = "ran the full suite" if sel.get("ran") == "all" else "ran the selected tests"
+        extra = f"; {sel['full']}" if sel.get("full") else ""
+        return f"Test selection ({mode}): would run {n} of {total} tests; {ran}{extra}"
+    detail = sel.get("detail") or status or "unavailable"
+    return f"Test selection ({mode}): {detail}"

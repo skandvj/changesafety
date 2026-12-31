@@ -48,6 +48,13 @@ process group. Child processes that tests start can still import an installed
 copy. `protected_ref` is only as trustworthy as the local refs. The
 CI workflow pins actions to commit SHAs and uses no secrets.
 
+## Test selection
+
+The per-test recorder runs inside the pytest process, so tests can alter a
+recording. In shadow mode a forged recording can change only the report. In
+selected mode it can change which tests run. A missing or unreadable
+recording runs every test. Recordings stay in the state directory.
+
 ## Recorded usage
 
 The recorder runs inside the pytest process, so tests can alter or suppress

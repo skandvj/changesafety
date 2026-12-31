@@ -88,6 +88,7 @@ GOOD = {
         {"version": 2},
         {"trust": "anyone"},
         {"mode": "fast"},
+        {"test_selection": "fast"},
         {"checks": {"a": "yes"}},
         {"trust": "protected_ref", "protected_ref": "main"},
         {"extra": 1},

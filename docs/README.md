@@ -1,6 +1,8 @@
 # Documentation
 
-New here? Start with the [quick start](../README.md#quick-start).
+New here? Start with the [quick start](../README.md#quick-start). The everyday
+command is `changesafety check --approval APPROVAL`. Run
+`changesafety --help` for the command list.
 
 ## Using ChangeSafety
 
@@ -10,6 +12,7 @@ New here? Start with the [quick start](../README.md#quick-start).
 | [Contracts](contracts.md) | Approval file, outcomes, pytest rules, and the coordinator and worker APIs |
 | [Observability](observability.md) | Run summaries, traces, metrics, logs, and CI |
 | [Dashboard](dashboard.md) | The optional read-only web view |
+| [Test selection](test-selection.md) | Per-test selection, shadow default, and the clean-score numbers |
 | [Recorded usage](usage-recording.md) | Experimental test selection from recorded execution |
 
 ## Design

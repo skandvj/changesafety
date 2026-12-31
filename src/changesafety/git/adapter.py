@@ -246,7 +246,11 @@ class GitRepo:
             "rev-parse", "--verify", "--quiet", "--end-of-options", f"{ref}^{{commit}}"
         )
         if code != 0:
-            raise InputError(f"cannot resolve revision to a commit: {ref!r}")
+            hint = ""
+            if ref in {"HEAD~1", "HEAD^", "@~1"}:
+                hint = ("; if this repository has only one commit, pass --base with the "
+                        "commit to compare against")  # fmt: skip
+            raise InputError(f"cannot resolve revision to a commit: {ref!r}{hint}")
         oid = self._oid(out)
         if self._ok("cat-file", "-t", oid).strip() != b"commit":
             raise InputError(f"revision is not a commit: {ref!r}")

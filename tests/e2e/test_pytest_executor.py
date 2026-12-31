@@ -156,6 +156,7 @@ def test_p8_runs_committed_content(greenhouse, tmp_path):
         "output.log",
         "events.jsonl",
     }
+    # mode: selected has no full suite, so the per-test selector does not record.
 
 
 def test_cli_end_to_end(polyglot, tmp_path, capsys):

@@ -17,6 +17,7 @@ from changesafety.analysis.resolve import module_names
 from changesafety.errors import ConfigError
 from changesafety.executors.contract import CaseResult, ExecutionResult, Outcome, TaskSpec
 from changesafety.executors.process import run_bounded
+from changesafety.executors.selection import BOOT_FILES, MAX_RECORDING_BYTES
 
 PINNED_PYTEST = "9.2.0"
 ALLOWED_FLAGS = frozenset({"-x", "--strict-markers", "--strict-config"})
@@ -250,6 +251,18 @@ class PytestExecutor:
                 env["CHANGESAFETY_USAGE"] = str(usage_file)
                 argv[argv.index("cs_recorder") + 1 : argv.index("cs_recorder") + 1] = [
                     "-p", "cs_usage"]  # fmt: skip
+            sel_file = private / "sel.json.gz"
+            if spec.record_selector:
+                boot = Path(__file__).resolve().parents[1] / "selector" / "boot"
+                for name in BOOT_FILES:
+                    shutil.copy(boot / name, private / name)
+                env.update({
+                    "PYTHONPATH": tmp, "SEL_ROOT": str(workdir), "SEL_OUT": str(sel_file),
+                    "SEL_BOOT": tmp,
+                })  # fmt: skip
+                env.pop("SEL_MAIN", None)
+                argv[argv.index("cs_recorder") + 1 : argv.index("cs_recorder") + 1] = [
+                    "-p", "sel_plugin"]  # fmt: skip
             res = run_bounded(argv, workdir, env, spec.timeout_seconds, outdir / "output.log")
             raw = b""
             if events_file.exists() and events_file.stat().st_size <= MAX_EVENTS_BYTES:
@@ -257,6 +270,8 @@ class PytestExecutor:
                 (outdir / "events.jsonl").write_bytes(raw)
             if usage_file.exists() and usage_file.stat().st_size <= MAX_EVENTS_BYTES:
                 (outdir / "usage.json").write_bytes(usage_file.read_bytes())
+            if sel_file.exists() and sel_file.stat().st_size <= MAX_RECORDING_BYTES:
+                (outdir / "sel.json.gz").write_bytes(sel_file.read_bytes())
         files = tuple(sorted(p.name for p in outdir.iterdir()))
         fw: dict[str, str | int | bool] = {
             "framework": "pytest",

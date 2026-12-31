@@ -313,6 +313,7 @@ def approval_template(analysis: Analysis) -> dict[str, Any]:
         "root_commits": analysis.report["repository"]["root_commits"],
         "trust": "attested",
         "mode": "shadow",
+        "test_selection": "shadow",
         "checks": {cid: digest(c) for cid, c in head.checks.items()},
     }
     if head.full_suite:

@@ -31,6 +31,7 @@ class Approval:
     trust: str  # attested | protected_ref
     protected_ref: str | None
     mode: str  # shadow | selected
+    test_selection: str  # shadow | selected
     checks: dict[str, str]
     full_suite: str | None = None
     retirements: tuple[Retirement, ...] = ()
@@ -83,9 +84,9 @@ def parse_approval(data: bytes) -> Approval:
 def _parse(r: _Reader, raw: Any) -> Approval:
     d = r.mapping(
         raw, "approval", {"version", "policy_version", "root_commits", "trust", "checks"},
-        {"protected_ref", "mode", "full_suite", "retirements", "retired_components",
-         "scope_changes", "fallback_coverage", "ignored_docs", "no_checks", "allowed_skips",
-         "max_timeout_seconds"},
+        {"protected_ref", "mode", "test_selection", "full_suite", "retirements",
+         "retired_components", "scope_changes", "fallback_coverage", "ignored_docs",
+         "no_checks", "allowed_skips", "max_timeout_seconds"},
     )  # fmt: skip
     if type(d["version"]) is not int or d["version"] != 1:
         raise ConfigError(f"unsupported approval version {str(d['version'])[:20]!r}; supported: 1")
@@ -121,6 +122,9 @@ def _parse(r: _Reader, raw: Any) -> Approval:
         trust=trust,
         protected_ref=ref,
         mode=_choice(d.get("mode", "shadow"), ("shadow", "selected"), "mode"),
+        test_selection=_choice(
+            d.get("test_selection", "shadow"), ("shadow", "selected"), "test_selection"
+        ),
         checks={k: _match(r, v, _DIGEST, f"checks.{k}")
                 for k, v in sorted(r.table(d["checks"], "checks").items())},
         full_suite=_match(r, d["full_suite"], _DIGEST, "full_suite") if "full_suite" in d else None,
@@ -161,4 +165,7 @@ def load_approval(path: Path, repo: Path) -> Approval:
         with resolved.open("rb") as f:
             return parse_approval(f.read(1_000_000))
     except OSError as exc:
-        raise ConfigError(f"cannot read approval policy: {exc}") from None
+        raise ConfigError(
+            f"cannot read approval policy: {exc}. "
+            "Create one with: changesafety approval-template > ../approval.yaml"
+        ) from None

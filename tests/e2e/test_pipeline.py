@@ -138,7 +138,7 @@ def test_text_output_escapes_controls(repo):
 
 def test_cli_exit_codes(monkeypatch, capsys):
     with pytest.raises(SystemExit) as e:
-        cli.main(["analyze"])
+        cli.main(["check", "--format", "xml"])
     assert e.value.code == 4
 
     def boom(*a, **k):

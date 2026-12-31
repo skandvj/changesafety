@@ -15,6 +15,8 @@ edges are declared in the manifest.
 - `TestExecutor.execute(spec, workdir, outdir) -> ExecutionResult`.
 - `TaskSpec.record_usage` asks for an advisory `usage.json` artifact.
   Executors may ignore it.
+- `TaskSpec.record_selector` asks for a `sel.json.gz` recording used by
+  [test selection](test-selection.md). Executors may ignore it.
 - Return `SUCCESS` only with positive evidence. Raised exceptions become
   `INFRA_FAILED`.
 
@@ -34,8 +36,9 @@ Generate a draft with `changesafety approval-template`.
 | Key | Meaning |
 |---|---|
 | `policy_version`, `root_commits`, `checks` | Required identity and approved digests |
-| `trust` | `attested` (needs `--trust-head`) or `protected_ref` |
-| `mode` | `shadow` (default) or `selected` |
+| `trust` | `attested` (`verify` needs `--trust-head`; `check` uses the head commit unless you pass `--trust-head`) or `protected_ref` |
+| `mode` | `shadow` (default) or `selected`. This chooses checks, not tests |
+| `test_selection` | `shadow` (default) or `selected`. See [test selection](test-selection.md) |
 | `full_suite` | Approved digest |
 | `retirements` | `{check, definition, replacement?}` |
 | `retired_components`, `scope_changes` | Accepted removals and scope edits |

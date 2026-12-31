@@ -14,7 +14,7 @@ from changesafety.analysis.pipeline import Analysis
 from changesafety.errors import ChangeSafetyError, InputError
 from changesafety.evidence.canonical import digest, to_jsonable
 from changesafety.evidence.junit import to_junit
-from changesafety.executors import usage
+from changesafety.executors import selection, usage
 from changesafety.executors.checkout import load_tree, materialize
 from changesafety.executors.contract import (
     CaseResult,
@@ -86,6 +86,7 @@ LIMITATIONS = [
     "Executed as a trusted local subprocess; this is not a sandbox.",
     "Passing checks do not prove the absence of regressions.",
     "One run's shadow comparison cannot justify skipping the full suite.",
+    "Selected test selection can skip a failing test. Shadow mode is the default.",
 ]
 
 
@@ -111,11 +112,13 @@ def not_runnable(t: Mapping[str, Any]) -> ExecutionResult | None:
 def execute_task(
     t: Mapping[str, Any], executors: Mapping[str, TestExecutor], tree: Mapping[str, TreeEntry],
     blobs: Mapping[str, bytes], out: Path, record_usage: bool = False,
+    record_selector: bool = False, only: tuple[str, ...] | None = None,
 ) -> ExecutionResult:  # fmt: skip
     out.mkdir(parents=True)
-    spec = TaskSpec(t["id"], t["executor"], t["executor_version"], tuple(t["args"]),
+    args = only if only is not None else tuple(t["args"])
+    spec = TaskSpec(t["id"], t["executor"], t["executor_version"], args,
                     t["timeout_seconds"], t["environment"], tuple(t["allowed_skips"]),
-                    tuple(t.get("source_roots", ())), record_usage)  # fmt: skip
+                    tuple(t.get("source_roots", ())), record_usage, record_selector)  # fmt: skip
     with tempfile.TemporaryDirectory(prefix="cs-work-", ignore_cleanup_errors=True) as tmp:
         work = Path(tmp).resolve()
         try:
@@ -192,19 +195,35 @@ def summarize(
 def verify(
     repo_path: Path, plan_id: str, approval: Approval | None, store: LocalStore,
     executors: Mapping[str, TestExecutor], *, trust_head: str | None = None,
-    record_usage: bool = False,
+    record_usage: bool = False, select_tests: bool = True,
 ) -> dict[str, Any]:  # fmt: skip
     run_id = f"run-{uuid.uuid4().hex}"
     if not tel.observing():
         return _verify(
-            run_id, repo_path, plan_id, approval, store, executors, trust_head, record_usage
+            run_id,
+            repo_path,
+            plan_id,
+            approval,
+            store,
+            executors,
+            trust_head,
+            record_usage,
+            select_tests,
         )
     ctx, t0 = tel.run_context(run_id), time.monotonic()
     error, verdict = "", ""
     try:
         with tel.adopt(ctx, run_id=run_id):
             run = _verify(
-                run_id, repo_path, plan_id, approval, store, executors, trust_head, record_usage
+                run_id,
+                repo_path,
+                plan_id,
+                approval,
+                store,
+                executors,
+                trust_head,
+                record_usage,
+                select_tests,
             )
             verdict = run["verdict"]
             tel.event("run_finished", verdict=verdict)
@@ -230,11 +249,17 @@ def verify(
 def _verify(
     run_id: str, repo_path: Path, plan_id: str, approval: Approval | None, store: LocalStore,
     executors: Mapping[str, TestExecutor], trust_head: str | None, record_usage: bool,
+    select_tests: bool,
 ) -> dict[str, Any]:  # fmt: skip
     plan, analysis = revalidate(repo_path, store.get_plan(plan_id), approval, executors)
     suite = next((t for t in plan["tasks"] if t["role"] == "full_suite"), None)
     if record_usage and (plan["mode"] != "shadow" or suite is None):
         raise InputError("recording usage needs shadow mode and a full suite")
+    sel_mode = approval.test_selection if approval is not None else "shadow"
+    pytest_suite = suite is not None and suite["executor"] == "pytest"
+    want_sel = bool(select_tests and pytest_suite and approval is not None)
+    if record_usage and sel_mode == "selected":
+        raise InputError("recording usage needs the full suite; set test_selection: shadow")
 
     head = plan["inputs"]["head"]
     repo = GitRepo(repo_path)
@@ -258,6 +283,26 @@ def _verify(
             refusal = str(exc)
         except ChangeSafetyError as exc:
             setup_error = str(exc)
+
+    prediction: dict[str, Any] | None = None
+    only: tuple[str, ...] | None = None
+    ran = "all"
+    if want_sel and refusal is None and setup_error is None and suite is not None:
+        try:
+            prediction = selection.predict(store, repo, analysis, suite)
+        except Exception as exc:
+            prediction = {
+                "schema": selection.SCHEMA,
+                "status": "unavailable",
+                "detail": f"{type(exc).__name__}: {exc}"[:300],
+            }
+        if sel_mode == "selected" and prediction.get("status") == "compared":
+            chosen = selection.targets(prediction)
+            spec = executors.get("pytest")
+            env = suite["environment"]
+            if chosen and spec is not None and spec.validate(chosen, env) is None:
+                only = chosen
+                ran = "selected"
 
     results: dict[str, ExecutionResult] = {}
     for n, t in enumerate(plan["tasks"]):
@@ -284,6 +329,8 @@ def _verify(
                     blobs,
                     run_dir / rel,
                     record_usage and t is suite,
+                    want_sel and t is suite and only is None,
+                    only if t is suite else None,
                 )
                 sp.set(outcome=str(res.outcome))
                 if res.outcome in (Outcome.INFRA_FAILED, Outcome.TIMED_OUT):
@@ -304,6 +351,37 @@ def _verify(
         except Exception as exc:  # advisory output must never fail a run
             run["usage"] = {"advisory": True, "recorded": False, "status": "unavailable",
                             "detail": f"{type(exc).__name__}: {exc}"[:300]}  # fmt: skip
+    if want_sel and suite is not None:
+        rec = next(r for r in run["tasks"] if r["task_id"] == suite["id"])
+        try:
+            run["selection"] = selection.report(
+                store,
+                repo,
+                analysis,
+                suite,
+                rec,
+                results[suite["id"]],
+                run_id,
+                sel_mode,
+                prediction,
+                ran,
+            )
+        except Exception as exc:
+            run["selection"] = {
+                "schema": selection.SCHEMA,
+                "mode": sel_mode,
+                "ran": ran,
+                "recorded": False,
+                "status": "unavailable",
+                "detail": f"{type(exc).__name__}: {exc}"[:300],
+            }
+        if ran == "selected" and isinstance(run.get("shadow"), dict):
+            run["shadow"] = {
+                **run["shadow"],
+                "comparable": False,
+                "missed_failures": [],
+                "detail": "test selection ran a subset of the full suite",
+            }
     write_atomic(run_dir / "junit.xml", to_junit(run))
     store.put_run(run)
     return run

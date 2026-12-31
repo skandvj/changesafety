@@ -23,6 +23,7 @@ alternatives considered, and the trade-offs accepted.
 | 0016 | [Dashboard and first-run setup](0016-dashboard-and-setup.md) |
 | 0017 | [Importing the checked commit](0017-import-origin.md) |
 | 0018 | [Recorded usage as an advisory prediction](0018-recorded-usage.md) |
+| 0019 | [Per-test selection with a shadow default](0019-test-selection.md) |
 
 ## Adding a record
 

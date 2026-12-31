@@ -27,6 +27,7 @@ This is early software (0.x). Formats and commands may change between versions.
 [Commands](#commands) · [Durable mode](#durable-mode) ·
 [Remote workers](#remote-workers) · [Resilience checks](#resilience-checks) ·
 [Observability and CI](#observability-and-ci) · [Dashboard](#dashboard) ·
+[Test selection](#test-selection) ·
 [Recorded usage](#recorded-usage-experimental) · [Limitations](#limitations) ·
 [Documentation](#documentation) · [Contributing](#contributing)
 
@@ -62,7 +63,24 @@ python examples/shadow_ci.py /tmp/cs-evidence               # PASS
 python examples/shadow_ci.py /tmp/cs-evidence-bad --break   # FAIL
 ```
 
-Step by step:
+On a repository that already has `changesafety.yaml`, the everyday command is:
+
+```sh
+# Review this file before using it on a real repository.
+changesafety approval-template --repo /tmp/greenhouse-demo > /tmp/approval.yaml
+changesafety check --repo /tmp/greenhouse-demo --approval /tmp/approval.yaml
+```
+
+`check` compares `HEAD~1` with `HEAD` unless you pass `--base` and `--head`.
+It prints the changed files, the affected parts, the checks that ran, and the
+verdict. Add `--verbose` for the full analysis and plan, or `--json` for
+scripts. You can pass `--approval`, or set `CHANGESAFETY_APPROVAL`. If the
+approval file uses `trust: attested`, `check` treats the head commit as
+trusted and prints that commit. Pass `--trust-head` if you want to name the
+commit yourself. Run `changesafety --help` for the command list, or
+`changesafety check --help` for flags and examples.
+
+Step by step, if you want each stage separately:
 
 ```sh
 python examples/make_demo_repo.py /tmp/greenhouse-demo
@@ -110,6 +128,7 @@ has the details.
 
 | Command | Purpose |
 |---|---|
+| `check` | Everyday command: analyze, plan, and run the approved checks |
 | `analyze` | Impact facts. Options: `--compare merge-base`, `--manifest`, `--format json`, `--include-graph` |
 | `approval-template` | Draft approval policy |
 | `plan` | Dry-run plan, stored for later |
@@ -216,6 +235,17 @@ python examples/dashboard_demo.py
 
 See the [dashboard guide](docs/dashboard.md).
 
+## Test selection
+
+Local `check` and `verify` record a pytest full suite, then choose tests for
+later changes. The default is shadow: every test still runs, and the report
+says which tests would have been chosen. To run only the chosen tests, set
+`test_selection: selected` in the approval file. If there is no recording, or
+the selector fails, every test still runs.
+
+On five unused projects, the selector caught 97 of 100 planted bugs and was
+fully safe on 79 of 100. See the [test selection guide](docs/test-selection.md).
+
 ## Recorded usage (experimental)
 
 `verify --record-usage` records which files each test file uses. On later
@@ -253,7 +283,7 @@ The [threat model](docs/threat-model.md) and [ADRs](docs/adr/) have details.
 
 | Topic | Pages |
 |---|---|
-| Using ChangeSafety | [Reference](docs/reference.md), [Contracts](docs/contracts.md), [Observability](docs/observability.md), [Dashboard](docs/dashboard.md), [Recorded usage](docs/usage-recording.md) |
+| Using ChangeSafety | [Reference](docs/reference.md), [Contracts](docs/contracts.md), [Observability](docs/observability.md), [Dashboard](docs/dashboard.md), [Test selection](docs/test-selection.md), [Recorded usage](docs/usage-recording.md) |
 | Design | [Architecture](docs/architecture.md), [Graph semantics](docs/graph-semantics.md), [Invariants](docs/invariants.md), [Decision records](docs/adr/) |
 | Security | [Threat model](docs/threat-model.md), [Security policy](SECURITY.md), [Dependencies](docs/dependencies.md) |
 | Evaluation | [Benchmarks](docs/benchmark-method.md), [Alternatives](docs/alternatives.md) |

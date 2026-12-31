@@ -31,6 +31,7 @@ class TaskSpec:
     allowed_skips: tuple[str, ...] = ()
     source_roots: tuple[str, ...] = ()  # checkout directories that must supply the code under test
     record_usage: bool = False  # advisory; executors may ignore it
+    record_selector: bool = False  # per-test recording for test selection
 
 
 @dataclass(frozen=True)

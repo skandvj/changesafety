@@ -85,6 +85,12 @@ breadth-first search reaches the fixpoint and gives shortest explanations.
 Plans, tasks, attempts, and results are plain serializable records with
 stable IDs. See [contracts](contracts.md).
 
+## Test selection
+
+Local runs record a pytest full suite. Later runs choose tests from that
+recording and the committed change. Shadow mode still runs every test.
+Selected mode is opt-in. See [ADR 0019](adr/0019-test-selection.md).
+
 ## Recorded usage
 
 In local shadow runs, an optional pytest plugin records which files each test

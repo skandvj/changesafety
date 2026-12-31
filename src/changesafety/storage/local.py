@@ -84,12 +84,23 @@ class LocalStore:
 
     def usage_refs(self, key: str) -> list[dict[str, Any]]:
         """References to recorded usage, newest first. Unreadable ones are skipped."""
-        refs = []
-        for path in sorted((self.root / "usage" / key).glob("*.json")):
-            try:
-                ref = _read(path, "usage reference")
-            except (InputError, ToolError):
-                continue
-            if ref.get("commit") == path.stem:
-                refs.append(ref)
-        return sorted(refs, key=lambda r: str(r.get("recorded_at")), reverse=True)
+        return _refs(self.root / "usage" / key, "usage reference")
+
+    def put_selection(self, key: str, commit: str, ref: dict[str, Any]) -> None:
+        write_atomic(self.root / "selector" / key / f"{commit}.json", pretty(ref))
+
+    def selection_refs(self, key: str) -> list[dict[str, Any]]:
+        """References to selector recordings, newest first. Unreadable ones are skipped."""
+        return _refs(self.root / "selector" / key, "selector reference")
+
+
+def _refs(folder: Path, what: str) -> list[dict[str, Any]]:
+    refs = []
+    for path in sorted(folder.glob("*.json")):
+        try:
+            ref = _read(path, what)
+        except (InputError, ToolError):
+            continue
+        if ref.get("commit") == path.stem:
+            refs.append(ref)
+    return sorted(refs, key=lambda r: str(r.get("recorded_at")), reverse=True)

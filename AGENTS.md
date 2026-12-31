@@ -35,6 +35,7 @@ Source is in `src/changesafety/`.
 | `graph/` | Language-neutral impact search |
 | `planning/`, `policy/` | Plans, approval, and verdicts |
 | `executors/` | Running approved checks |
+| `selector/` | Vendored per-test selector used after a recording exists |
 | `storage/`, `coordinator/` | Local and PostgreSQL storage, scheduling, HTTP API |
 | `remote/`, `dispatch/` | gRPC workers and work delivery |
 | `failspec/` | Resilience contracts and disposable fixtures |
@@ -62,8 +63,11 @@ before changing behavior. [`docs/adr/`](docs/adr/) explains earlier design decis
   test execution.
 - Telemetry must never affect results. Pass it only identifiers, counts, and
   fixed values, and declare new metrics and labels in `telemetry/__init__.py`.
-- Recorded usage is advisory. It must never change a plan, what runs, or a
-  verdict, and its failures must not fail a run.
+- Recorded usage (`--record-usage`) is advisory. It must never change a plan,
+  what runs, or a verdict, and its failures must not fail a run.
+- Test selection defaults to shadow: the full suite still runs. Selected test
+  selection may skip unselected tests. A missing recording or a selector error
+  must run the full suite.
 - Add a new numbered migration. Never edit an existing one.
 - Edit `remote/worker.proto` and run `scripts/gen_proto.sh`. Never edit the
   generated `worker_pb2*.py` files.

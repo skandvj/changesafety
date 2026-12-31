@@ -38,3 +38,5 @@
     the source roots from outside the checkout.
 21. Recorded usage is advisory. Its predictions and its internal errors cannot
     change a plan, the checks that run, or a verdict.
+22. Shadow test selection cannot skip tests. Selected test selection may skip
+    unselected tests. A missing recording or a selector error runs every test.
