@@ -41,3 +41,27 @@ def test_named_check_passes_when_its_suite_cases_passed():
     )
     got = result_from_suite(task, suite, suite_res, {"pytest": PytestExecutor()})
     assert got.outcome == Outcome.SUCCESS
+
+
+def test_named_check_of_only_allowed_skips_passes():
+    task = {
+        "args": ["tests/integration/test_dashboard.py"],
+        "allowed_skips": ["tests/integration/test_dashboard.py::test_page"],
+        "executor": "pytest",
+    }
+    suite = {"args": ["tests/integration"], "executor": "pytest"}
+    suite_res = ExecutionResult(
+        Outcome.SUCCESS,
+        "all collected tests passed",
+        0,
+        (
+            CaseResult(
+                "tests/integration/test_dashboard.py::test_page",
+                "tests/integration/test_dashboard.py",
+                "skipped",
+            ),
+        ),
+        1,
+    )
+    got = result_from_suite(task, suite, suite_res, {"pytest": PytestExecutor()})
+    assert got.outcome == Outcome.SUCCESS

@@ -79,6 +79,15 @@ def test_allowed_skip(tmp_path):
     assert execute(tmp_path, {"test_x.py": body}, skips=("test_x.py::test_s",)).outcome == "SUCCESS"
 
 
+def test_check_of_only_allowed_skips(tmp_path):
+    body = (
+        "import pytest\n"
+        "pytestmark = pytest.mark.skip(reason='dashboard not built')\n"
+        "def test_s(): pass\n"
+    )
+    assert execute(tmp_path, {"test_x.py": body}, skips=("test_x.py::test_s",)).outcome == "SUCCESS"
+
+
 def test_internal_and_usage_errors(tmp_path):
     r = execute(
         tmp_path,

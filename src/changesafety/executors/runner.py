@@ -306,6 +306,10 @@ def result_from_suite(
             len(cases),
         )
     if not any(case.outcome == "passed" for case in cases):
+        if all(case.id in allowed for case in cases):
+            return ExecutionResult(
+                Outcome.SUCCESS, "read from the full suite", 0, cases, len(cases)
+            )
         return ExecutionResult(Outcome.UNSUPPORTED, "no test passed", 0, cases, len(cases))
     return ExecutionResult(Outcome.SUCCESS, "read from the full suite", 0, cases, len(cases))
 
