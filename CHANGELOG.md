@@ -19,6 +19,8 @@ Notable changes to ChangeSafety are recorded here. The format follows
 - Friendlier command-line help: grouped commands, flag descriptions, examples,
   `--json`, `CHANGESAFETY_APPROVAL`, and `NO_COLOR`.
 - A landing page and docs site. Build it with `python3.13 scripts/build_site.py`.
+- The landing headline starts with a lowercase w.
+- Exit codes on the landing page stay in a horizontal row on small screens.
 
 - Experimental `verify --record-usage`, which records the files each test file
   uses and reports, for advice only, which test files an earlier recording
