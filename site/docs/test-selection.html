@@ -131,12 +131,14 @@ ChangeSafety
 whether a recording was saved.</p>
 <h2 id="clean-score"><span class="hnum">3</span> Clean score</h2>
 <p>These numbers come from unused projects that were not used to build the
-selector. Each project has 20 planted bugs that make tests fail.</p>
+selector. Each project has 20 planted bugs that make tests fail. This is
+the current selector, scored on black, pyparsing, aiohttp, mealie, and
+sunpy.</p>
 <div class="metric-row">
-  <div><strong>71.2%</strong><span>Tests skipped by ChangeSafety</span></div>
-  <div><strong>28.8%</strong><span>Tests remaining vs every test today</span></div>
-  <div><strong>97/100</strong><span>Bugs caught</span></div>
-  <div><strong>79/100</strong><span>Fully safe</span></div>
+  <div><strong>46.2%</strong><span>Tests skipped by ChangeSafety</span></div>
+  <div><strong>53.8%</strong><span>Tests remaining vs every test today</span></div>
+  <div><strong>99/100</strong><span>Bugs caught</span></div>
+  <div><strong>93/100</strong><span>Fully safe</span></div>
 </div>
 
 <figure class="chart-card">
@@ -147,56 +149,56 @@ selector. Each project has 20 planted bugs that make tests fail.</p>
   </div>
   <div class="cmp">
     <div class="cmp-group">
-      <strong>falcon</strong>
+      <strong>mealie</strong>
       <div class="cmp-pair">
-        <div class="cmp-line cs" role="img" aria-label="falcon ChangeSafety: 17.2% of tests">
-          <b style="--w:17.2%"></b><em>17.2%</em>
+        <div class="cmp-line cs" role="img" aria-label="mealie ChangeSafety: 37.1% of tests">
+          <b style="--w:37.1%"></b><em>37.1%</em>
         </div>
-        <div class="cmp-line suite" role="img" aria-label="falcon every test today: 100% of tests">
+        <div class="cmp-line suite" role="img" aria-label="mealie every test today: 100% of tests">
           <b style="--w:100%"></b><em>100%</em>
         </div>
       </div>
     </div>
     <div class="cmp-group">
-      <strong>scikit-image</strong>
+      <strong>sunpy</strong>
       <div class="cmp-pair">
-        <div class="cmp-line cs" role="img" aria-label="scikit-image ChangeSafety: 20.7% of tests">
-          <b style="--w:20.7%"></b><em>20.7%</em>
+        <div class="cmp-line cs" role="img" aria-label="sunpy ChangeSafety: 43.8% of tests">
+          <b style="--w:43.8%"></b><em>43.8%</em>
         </div>
-        <div class="cmp-line suite" role="img" aria-label="scikit-image every test today: 100% of tests">
+        <div class="cmp-line suite" role="img" aria-label="sunpy every test today: 100% of tests">
           <b style="--w:100%"></b><em>100%</em>
         </div>
       </div>
     </div>
     <div class="cmp-group">
-      <strong>healthchecks</strong>
+      <strong>pyparsing</strong>
       <div class="cmp-pair">
-        <div class="cmp-line cs" role="img" aria-label="healthchecks ChangeSafety: 29.8% of tests">
-          <b style="--w:29.8%"></b><em>29.8%</em>
+        <div class="cmp-line cs" role="img" aria-label="pyparsing ChangeSafety: 49.0% of tests">
+          <b style="--w:49.0%"></b><em>49.0%</em>
         </div>
-        <div class="cmp-line suite" role="img" aria-label="healthchecks every test today: 100% of tests">
+        <div class="cmp-line suite" role="img" aria-label="pyparsing every test today: 100% of tests">
           <b style="--w:100%"></b><em>100%</em>
         </div>
       </div>
     </div>
     <div class="cmp-group">
-      <strong>anyio</strong>
+      <strong>black</strong>
       <div class="cmp-pair">
-        <div class="cmp-line cs" role="img" aria-label="anyio ChangeSafety: 35.1% of tests">
-          <b style="--w:35.1%"></b><em>35.1%</em>
+        <div class="cmp-line cs" role="img" aria-label="black ChangeSafety: 69.3% of tests">
+          <b style="--w:69.3%"></b><em>69.3%</em>
         </div>
-        <div class="cmp-line suite" role="img" aria-label="anyio every test today: 100% of tests">
+        <div class="cmp-line suite" role="img" aria-label="black every test today: 100% of tests">
           <b style="--w:100%"></b><em>100%</em>
         </div>
       </div>
     </div>
     <div class="cmp-group">
-      <strong>patsy</strong>
+      <strong>aiohttp</strong>
       <div class="cmp-pair">
-        <div class="cmp-line cs" role="img" aria-label="patsy ChangeSafety: 41.2% of tests">
-          <b style="--w:41.2%"></b><em>41.2%</em>
+        <div class="cmp-line cs" role="img" aria-label="aiohttp ChangeSafety: 70.0% of tests">
+          <b style="--w:70.0%"></b><em>70.0%</em>
         </div>
-        <div class="cmp-line suite" role="img" aria-label="patsy every test today: 100% of tests">
+        <div class="cmp-line suite" role="img" aria-label="aiohttp every test today: 100% of tests">
           <b style="--w:100%"></b><em>100%</em>
         </div>
       </div>
@@ -204,8 +206,8 @@ selector. Each project has 20 planted bugs that make tests fail.</p>
     <div class="cmp-group">
       <strong>All five</strong>
       <div class="cmp-pair">
-        <div class="cmp-line cs" role="img" aria-label="All five ChangeSafety: 28.8% of tests">
-          <b style="--w:28.8%"></b><em>28.8%</em>
+        <div class="cmp-line cs" role="img" aria-label="All five ChangeSafety: 53.8% of tests">
+          <b style="--w:53.8%"></b><em>53.8%</em>
         </div>
         <div class="cmp-line suite" role="img" aria-label="All five every test today: 100% of tests">
           <b style="--w:100%"></b><em>100%</em>
@@ -229,50 +231,109 @@ selector. Each project has 20 planted bugs that make tests fail.</p>
       <em>caught · safe</em>
     </div>
     <div class="stack-row">
-      <strong>falcon</strong>
-      <div class="safe-track" role="img" aria-label="falcon: 20 of 20 caught, 13 of 20 fully safe">
-        <i class="safe" style="--w:65%"></i><i class="partial" style="--w:35%"></i>
+      <strong>mealie</strong>
+      <div class="safe-track" role="img" aria-label="mealie: 20 of 20 caught, 19 of 20 fully safe">
+        <i class="safe" style="--w:95%"></i><i class="partial" style="--w:5%"></i>
       </div>
-      <em>20/20 · 13/20</em>
+      <em>20/20 · 19/20</em>
     </div>
     <div class="stack-row">
-      <strong>scikit-image</strong>
-      <div class="safe-track" role="img" aria-label="scikit-image: 18 of 20 caught, 15 of 20 fully safe">
-        <i class="safe" style="--w:75%"></i><i class="partial" style="--w:15%"></i>
+      <strong>sunpy</strong>
+      <div class="safe-track" role="img" aria-label="sunpy: 19 of 20 caught, 18 of 20 fully safe">
+        <i class="safe" style="--w:90%"></i><i class="partial" style="--w:5%"></i>
       </div>
-      <em>18/20 · 15/20</em>
+      <em>19/20 · 18/20</em>
     </div>
     <div class="stack-row">
-      <strong>healthchecks</strong>
-      <div class="safe-track" role="img" aria-label="healthchecks: 20 of 20 caught, 16 of 20 fully safe">
-        <i class="safe" style="--w:80%"></i><i class="partial" style="--w:20%"></i>
+      <strong>pyparsing</strong>
+      <div class="safe-track" role="img" aria-label="pyparsing: 20 of 20 caught, 19 of 20 fully safe">
+        <i class="safe" style="--w:95%"></i><i class="partial" style="--w:5%"></i>
       </div>
-      <em>20/20 · 16/20</em>
+      <em>20/20 · 19/20</em>
     </div>
     <div class="stack-row">
-      <strong>anyio</strong>
-      <div class="safe-track" role="img" aria-label="anyio: 20 of 20 caught, 16 of 20 fully safe">
-        <i class="safe" style="--w:80%"></i><i class="partial" style="--w:20%"></i>
+      <strong>black</strong>
+      <div class="safe-track" role="img" aria-label="black: 20 of 20 caught, 19 of 20 fully safe">
+        <i class="safe" style="--w:95%"></i><i class="partial" style="--w:5%"></i>
       </div>
-      <em>20/20 · 16/20</em>
+      <em>20/20 · 19/20</em>
     </div>
     <div class="stack-row">
-      <strong>patsy</strong>
-      <div class="safe-track" role="img" aria-label="patsy: 19 of 20 caught, 19 of 20 fully safe">
-        <i class="safe" style="--w:95%"></i>
+      <strong>aiohttp</strong>
+      <div class="safe-track" role="img" aria-label="aiohttp: 20 of 20 caught, 18 of 20 fully safe">
+        <i class="safe" style="--w:90%"></i><i class="partial" style="--w:10%"></i>
       </div>
-      <em>19/20 · 19/20</em>
+      <em>20/20 · 18/20</em>
     </div>
     <div class="stack-row">
       <strong>All five</strong>
-      <div class="safe-track" role="img" aria-label="All five: 97 of 100 caught, 79 of 100 fully safe">
-        <i class="safe" style="--w:79%"></i><i class="partial" style="--w:18%"></i>
+      <div class="safe-track" role="img" aria-label="All five: 99 of 100 caught, 93 of 100 fully safe">
+        <i class="safe" style="--w:93%"></i><i class="partial" style="--w:6%"></i>
       </div>
-      <em>97/100 · 79/100</em>
+      <em>99/100 · 93/100</em>
     </div>
   </div>
 </figure>
 
+<table>
+<thead>
+<tr>
+<th>Project</th>
+<th>Caught</th>
+<th>Fully safe</th>
+<th>Tests skipped</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>mealie</td>
+<td>20/20</td>
+<td>19/20</td>
+<td>62.9%</td>
+</tr>
+<tr>
+<td>sunpy</td>
+<td>19/20</td>
+<td>18/20</td>
+<td>56.2%</td>
+</tr>
+<tr>
+<td>pyparsing</td>
+<td>20/20</td>
+<td>19/20</td>
+<td>51.0%</td>
+</tr>
+<tr>
+<td>black</td>
+<td>20/20</td>
+<td>19/20</td>
+<td>30.7%</td>
+</tr>
+<tr>
+<td>aiohttp</td>
+<td>20/20</td>
+<td>18/20</td>
+<td>30.0%</td>
+</tr>
+<tr>
+<td><strong>All five</strong></td>
+<td><strong>99/100</strong></td>
+<td><strong>93/100</strong></td>
+<td><strong>46.2%</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Caught means at least one failing test was chosen. Fully safe means every
+failing test was chosen. The targets were 98% caught and 95% fully safe.
+The caught target was met. The fully-safe target was not, which is why
+shadow is the default.</p>
+<p>One bug was not caught: a sunpy schema-file change failed 2 tests, and
+neither was chosen. Six bugs were caught but not fully safe. The largest
+miss was a black constant change that left out 58 failing CLI tests.</p>
+<p>Overhead and competitor timings were not part of this clean score.</p>
+<h2 id="earlier-clean-score"><span class="hnum">4</span> Earlier clean score</h2>
+<p>The first unused score used falcon, scikit-image, healthchecks, anyio, and
+patsy. Each project had 20 planted bugs that make tests fail.</p>
 <table>
 <thead>
 <tr>
@@ -321,15 +382,11 @@ selector. Each project has 20 planted bugs that make tests fail.</p>
 </tr>
 </tbody>
 </table>
-<p>Caught means at least one failing test was chosen. Fully safe means every
-failing test was chosen. The earlier targets were 98% caught and 95% fully
-safe. Those targets were not met, which is why shadow is the default.</p>
 <p>Three bugs were not caught: one in patsy and two in scikit-image. Twenty-one
 bugs were caught but not fully safe. Two of those misses were large: a
 healthchecks URL change left out 1344 failing tests, and a scikit-image
 helper change left out 191 failing tests.</p>
-<p>Overhead and competitor timings were not part of this clean score.</p>
-<h2 id="limits"><span class="hnum">4</span> Limits</h2>
+<h2 id="limits"><span class="hnum">5</span> Limits</h2>
 <ul>
 <li>Only local <code>check</code> and <code>verify</code> use the selector. The coordinator and
   remote workers still run the planned suite.</li>
@@ -350,7 +407,8 @@ helper change left out 191 failing tests.</p>
 <a href="#choose-a-mode" class="top"><span>1</span>Choose a mode</a>
 <a href="#what-a-run-prints" class="top"><span>2</span>What a run prints</a>
 <a href="#clean-score" class="top"><span>3</span>Clean score</a>
-<a href="#limits" class="top"><span>4</span>Limits</a></aside>
+<a href="#earlier-clean-score" class="top"><span>4</span>Earlier clean score</a>
+<a href="#limits" class="top"><span>5</span>Limits</a></aside>
   </div>
   <footer class="foot">
   <div class="foot-brand">

@@ -12,8 +12,8 @@ Notable changes to ChangeSafety are recorded here. The format follows
   the full suite still runs, and the report shows which tests would have
   been chosen. Set `test_selection: selected` in the approval file to run
   only those tests. A missing recording or a selector error runs every test.
-  See `docs/test-selection.md`. Clean score on unused projects: 97/100
-  caught, 79/100 fully safe.
+  See `docs/test-selection.md`. Clean score on unused projects: 99/100
+  caught, 93/100 fully safe.
 - `changesafety check`, which analyzes, plans, and verifies one change and
   prints a short result. `--base` and `--head` default to `HEAD~1` and `HEAD`.
 - Friendlier command-line help: grouped commands, flag descriptions, examples,
