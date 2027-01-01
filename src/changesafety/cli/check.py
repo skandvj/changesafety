@@ -19,6 +19,10 @@ from changesafety.policy.verdict import EXIT_CODES, Verdict
 from changesafety.storage.local import LocalStore, default_state_dir
 
 
+def _progress(message: str) -> None:
+    print(message, file=sys.stderr, flush=True)
+
+
 def run(args: argparse.Namespace) -> int:
     repo = GitRepo(args.repo)
     base, head = repo.resolve_commit(args.base), repo.resolve_commit(args.head)
@@ -30,14 +34,16 @@ def run(args: argparse.Namespace) -> int:
     store = LocalStore(
         ensure_outside(args.state_dir or default_state_dir(), args.repo, "state directory")
     )
+    _progress("Analyzing the change")
     plan, analysis = make_plan(
         args.repo, base, head, approval, all_executors(),
         compare=args.compare, manifest_path=args.manifest,
     )  # fmt: skip
     store.put_plan(plan)
+    _progress("Running the planned checks")
     run_doc = verify(
         args.repo, plan["plan_id"], approval, store, all_executors(),
-        trust_head=trust, record_usage=args.record_usage,
+        trust_head=trust, record_usage=args.record_usage, progress=_progress,
     )  # fmt: skip
     if args.format == "json":
         sys.stdout.write(pretty(_json(analysis.report, plan, run_doc)))

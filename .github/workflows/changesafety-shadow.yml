@@ -54,6 +54,7 @@ jobs:
           path: ${{ runner.temp }}/changesafety-state
           key: changesafety-state-${{ github.ref }}-${{ github.sha }}
           restore-keys: |
+            changesafety-state-refs/heads/main-
             changesafety-state-${{ github.ref }}-
             changesafety-state-
       - name: Choose revisions

@@ -156,6 +156,7 @@ def _sources(workdir: Path, roots: tuple[str, ...]) -> dict[str, list[str]]:
 class PytestExecutor:
     name = "pytest"
     version = f"pytest-{PINNED_PYTEST}/adapter-3"
+    reuse_covered_checks = True
 
     def validate(self, args: tuple[str, ...], environment: Mapping[str, str]) -> str | None:
         targets = 0

@@ -5,7 +5,7 @@ same names.
 
 | Setting | Question it answers | Default |
 |---|---|---|
-| `mode` | Which checks should run? | `shadow`: run the checks for this change, then the full suite |
+| `mode` | Which checks should run? | `shadow`: run the full suite once and report the checks for this change |
 | `test_selection` | Which tests should the full suite run? | `shadow`: run every test, and report the choice |
 
 This page is about `test_selection`.

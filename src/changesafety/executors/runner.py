@@ -2,9 +2,10 @@
 
 import hashlib
 import tempfile
+import threading
 import time
 import uuid
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -196,6 +197,7 @@ def verify(
     repo_path: Path, plan_id: str, approval: Approval | None, store: LocalStore,
     executors: Mapping[str, TestExecutor], *, trust_head: str | None = None,
     record_usage: bool = False, select_tests: bool = True,
+    progress: Callable[[str], None] | None = None,
 ) -> dict[str, Any]:  # fmt: skip
     run_id = f"run-{uuid.uuid4().hex}"
     if not tel.observing():
@@ -209,6 +211,7 @@ def verify(
             trust_head,
             record_usage,
             select_tests,
+            progress,
         )
     ctx, t0 = tel.run_context(run_id), time.monotonic()
     error, verdict = "", ""
@@ -224,6 +227,7 @@ def verify(
                 trust_head,
                 record_usage,
                 select_tests,
+                progress,
             )
             verdict = run["verdict"]
             tel.event("run_finished", verdict=verdict)
@@ -246,10 +250,93 @@ def verify(
     return run
 
 
+def _note(progress: Callable[[str], None] | None, message: str) -> None:
+    if progress is not None:
+        progress(message)
+
+
+def _within(path: str, prefix: str) -> bool:
+    prefix = prefix.rstrip("/")
+    return prefix in ("", ".") or path == prefix or path.startswith(prefix + "/")
+
+
+def _covered_paths(
+    task: Mapping[str, Any], suite: Mapping[str, Any], executors: Mapping[str, TestExecutor]
+) -> bool:
+    if task["executor"] != suite["executor"]:
+        return False
+    if dict(task["environment"]) != dict(suite["environment"]):
+        return False
+    spec = executors.get(task["executor"])
+    if spec is None:
+        return False
+    suite_paths = spec.implicit_inputs(tuple(suite["args"]))
+    check_paths = spec.implicit_inputs(tuple(task["args"]))
+    return bool(check_paths) and all(
+        any(_within(path, root) for root in suite_paths) for path in check_paths
+    )
+
+
+def result_from_suite(
+    task: Mapping[str, Any],
+    suite: Mapping[str, Any],
+    suite_res: ExecutionResult,
+    executors: Mapping[str, TestExecutor],
+) -> ExecutionResult:
+    """Build a named-check result from the full-suite cases that belong to it."""
+    if suite_res.outcome not in (Outcome.SUCCESS, Outcome.TEST_FAILED):
+        return ExecutionResult(suite_res.outcome, suite_res.reason, suite_res.exit_code)
+    spec = executors[task["executor"]]
+    paths = spec.implicit_inputs(tuple(task["args"]))
+    cases = tuple(
+        case for case in suite_res.cases if any(_within(case.path, path) for path in paths)
+    )
+    if not cases:
+        return ExecutionResult(Outcome.UNSUPPORTED, "full suite left no cases for this check")
+    if any(case.outcome in ("failed", "error") for case in cases):
+        return ExecutionResult(Outcome.TEST_FAILED, "tests failed", 1, cases, len(cases))
+    allowed = set(task["allowed_skips"])
+    blocked = [case for case in cases if case.outcome != "passed" and case.id not in allowed]
+    if blocked:
+        return ExecutionResult(
+            Outcome.UNSUPPORTED,
+            f"{len(blocked)} tests not run to a pass ({blocked[0].outcome})",
+            0,
+            cases,
+            len(cases),
+        )
+    if not any(case.outcome == "passed" for case in cases):
+        return ExecutionResult(Outcome.UNSUPPORTED, "no test passed", 0, cases, len(cases))
+    return ExecutionResult(Outcome.SUCCESS, "read from the full suite", 0, cases, len(cases))
+
+
+def _execute_with_progress(
+    task: Mapping[str, Any], executors: Mapping[str, TestExecutor], tree: Mapping[str, TreeEntry],
+    blobs: Mapping[str, bytes], out: Path, record_usage: bool, record_selector: bool,
+    only: tuple[str, ...] | None, progress: Callable[[str], None] | None,
+) -> ExecutionResult:  # fmt: skip
+    _note(progress, f"Running {task['id']}")
+    started = time.monotonic()
+    stop = threading.Event()
+
+    def beat() -> None:
+        while not stop.wait(15):
+            elapsed = int(time.monotonic() - started)
+            _note(progress, f"Still running {task['id']} ({elapsed}s)")
+
+    ticker = threading.Thread(target=beat, daemon=True)
+    if progress is not None:
+        ticker.start()
+    try:
+        return execute_task(task, executors, tree, blobs, out, record_usage, record_selector, only)
+    finally:
+        stop.set()
+
+
 def _verify(
     run_id: str, repo_path: Path, plan_id: str, approval: Approval | None, store: LocalStore,
     executors: Mapping[str, TestExecutor], trust_head: str | None, record_usage: bool,
-    select_tests: bool,
+    select_tests: bool, progress: Callable[[str], None] | None = None,
 ) -> dict[str, Any]:  # fmt: skip
     plan, analysis = revalidate(repo_path, store.get_plan(plan_id), approval, executors)
     suite = next((t for t in plan["tasks"] if t["role"] == "full_suite"), None)
@@ -303,12 +390,37 @@ def _verify(
             if chosen and spec is not None and spec.validate(chosen, env) is None:
                 only = chosen
                 ran = "selected"
+        if prediction and prediction.get("status") == "compared":
+            _note(progress, "Using the earlier recording to choose tests")
+        elif want_sel:
+            _note(progress, "No earlier recording yet; this run will save one")
+
+    reuse = (
+        plan["mode"] == "shadow"
+        and suite is not None
+        and suite["disposition"] == "runnable"
+        and getattr(executors.get(suite["executor"]), "reuse_covered_checks", False)
+    )
+    covered = {
+        t["id"]
+        for t in plan["tasks"]
+        if reuse
+        and suite is not None
+        and t["role"] == "selected"
+        and _covered_paths(t, suite, executors)
+    }
 
     results: dict[str, ExecutionResult] = {}
-    for n, t in enumerate(plan["tasks"]):
+    attempted_ids: set[str] = set()
+    clocks: dict[str, tuple[str, float]] = {}
+
+    def run_one(n: int, t: Mapping[str, Any]) -> None:
         started, clock = now(), time.monotonic()
+        clocks[t["id"]] = (started, clock)
         rel = f"tasks/{n:04d}"
-        failed_pre = [p for p in t["depends_on"] if results[p].outcome != Outcome.SUCCESS]
+        failed_pre = [
+            p for p in t["depends_on"] if results.get(p) and results[p].outcome != Outcome.SUCCESS
+        ]
         attempted = False
         if t["disposition"] != "runnable":
             res = ExecutionResult(_NOT_RUN[t["disposition"]], t["detail"])
@@ -322,7 +434,7 @@ def _verify(
             attempted = True
             with tel.span("attempt", run_id=run_id, task_id=t["id"], attempt=1,
                           executor=t["executor"]) as sp:  # fmt: skip
-                res = execute_task(
+                res = _execute_with_progress(
                     t,
                     executors,
                     analysis.head.tree,
@@ -331,13 +443,57 @@ def _verify(
                     record_usage and t is suite,
                     want_sel and t is suite and only is None,
                     only if t is suite else None,
+                    progress,
                 )
                 sp.set(outcome=str(res.outcome))
                 if res.outcome in (Outcome.INFRA_FAILED, Outcome.TIMED_OUT):
                     sp.fail(str(res.outcome))
+            _note(progress, f"{res.outcome} {t['id']}")
+        if attempted:
+            attempted_ids.add(t["id"])
         results[t["id"]] = res
-        run["tasks"].append(task_record(t, res, run_id, head, n, 1 if attempted else 0,
-                                        started, clock, run_dir, rel))  # fmt: skip
+
+    indexed = list(enumerate(plan["tasks"]))
+    if covered and suite is not None:
+        for n, t in indexed:
+            if t["id"] not in covered:
+                run_one(n, t)
+        suite_res = results[suite["id"]]
+        for t in (task for _, task in indexed):
+            if t["id"] not in covered:
+                continue
+            started, clock = now(), time.monotonic()
+            clocks[t["id"]] = (started, clock)
+            if t["disposition"] != "runnable":
+                res = ExecutionResult(_NOT_RUN[t["disposition"]], t["detail"])
+            elif refusal:
+                res = ExecutionResult(Outcome.REFUSED, refusal)
+            elif setup_error:
+                res = ExecutionResult(Outcome.INFRA_FAILED, setup_error)
+            else:
+                res = result_from_suite(t, suite, suite_res, executors)
+                _note(progress, f"{res.outcome} {t['id']} from the full suite")
+            results[t["id"]] = res
+    else:
+        for n, t in indexed:
+            run_one(n, t)
+
+    for n, t in indexed:
+        started, clock = clocks[t["id"]]
+        run["tasks"].append(
+            task_record(
+                t,
+                results[t["id"]],
+                run_id,
+                head,
+                n,
+                1 if t["id"] in attempted_ids else 0,
+                started,
+                clock,
+                run_dir,
+                f"tasks/{n:04d}",
+            )
+        )
         store.put_run(run)
 
     run.update(summarize(plan, results, run["tasks"]), finished_at=now(),
