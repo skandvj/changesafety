@@ -1,10 +1,17 @@
-# ChangeSafety
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="site/assets/logo-dark.png">
+    <img src="site/assets/logo-light.png" alt="ChangeSafety" width="288">
+  </picture>
+</p>
 
-[![CI](https://github.com/skandvj/changesafety/actions/workflows/changesafety-shadow.yml/badge.svg)](https://github.com/skandvj/changesafety/actions/workflows/changesafety-shadow.yml)
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-[![Python 3.13](https://img.shields.io/badge/python-3.13-blue.svg)](https://www.python.org/)
+<p align="center">When code changes, run what it needs.</p>
 
-When code changes, run what it needs.
+<p align="center">
+  <a href="https://github.com/skandvj/changesafety/actions/workflows/changesafety-shadow.yml"><img src="https://github.com/skandvj/changesafety/actions/workflows/changesafety-shadow.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" alt="License"></a>
+  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.13-blue.svg" alt="Python 3.13"></a>
+</p>
 
 ChangeSafety maps what a Git change can affect, chooses the tests that change
 needs, and returns a verdict. Analysis reads Git objects. It does not run the

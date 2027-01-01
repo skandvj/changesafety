@@ -47,6 +47,7 @@ Notable changes to ChangeSafety are recorded here. The format follows
 - The README is a short start page. Install, `check`, modes, and the clean
   score stay there. Longer setup for durable mode, remote workers, and
   resilience checks moved to `docs/getting-started.md`.
+- The README shows the ChangeSafety logo.
 - `analyze`, `plan`, `approval-template`, and `check` default `--base` to
   `HEAD~1` and `--head` to `HEAD`.
 - The dashboard refuses to send the API token over plain HTTP to another
