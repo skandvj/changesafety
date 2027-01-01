@@ -70,7 +70,7 @@ backslashes are rejected.
 
 | Kind | Cause |
 |---|---|
-| `unresolved_import` | Import is not local, stdlib, or declared external |
+| `unresolved_import` | Import is not local, a sibling module, stdlib, or declared external |
 | `ambiguous_module`, `ambiguous_import` | A module name has conflicting definitions |
 | `invalid_relative_import` | Relative import leaves the top-level package |
 | `unimportable_path` | File path is not a valid module name |

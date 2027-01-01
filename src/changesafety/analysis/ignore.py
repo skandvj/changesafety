@@ -5,7 +5,7 @@ from pathlib import PurePosixPath
 
 from changesafety.git.adapter import TreeEntry
 
-_DOC_SUFFIXES = frozenset({".md", ".rst", ".adoc"})
+_DOC_SUFFIXES = frozenset({".md", ".rst", ".adoc", ".html"})
 _DOC_NAMES = frozenset({"README", "LICENSE", "NOTICE", "AUTHORS", "CHANGELOG"})
 _PROTECTED_DIRS = frozenset({"test", "tests", "fixtures", "testdata", "config", ".github"})
 
