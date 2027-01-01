@@ -187,7 +187,24 @@ Run with --verbose to see the full analysis, plan, and evidence.</pre></div>
 <p>By default, test selection stays in shadow mode: the full suite still runs,
 and the report says which tests would have been chosen. See
 <a href="test-selection.html">test selection</a>.</p>
-<h2 id="next"><span class="hnum">5</span> Next</h2>
+<h2 id="5-optional-pieces">5. Optional pieces</h2>
+<p>These are not needed for a local <code>check</code>.</p>
+<p>Durable mode needs PostgreSQL binaries on <code>PATH</code>:</p>
+<div class="term-static"><div class="term-bar"><span></span><span></span><span></span><em>python examples/coordinator_demo</em></div><pre class="term-body"><span class="prompt">$</span> <span class="cmd">python examples/coordinator_demo.py</span></pre></div>
+<p>To run it yourself, set <code>CHANGESAFETY_DSN</code> and <code>CHANGESAFETY_API_TOKEN</code>
+(16+ characters), then:</p>
+<div class="term-static"><div class="term-bar"><span></span><span></span><span></span><em>changesafety migrate</em></div><pre class="term-body"><span class="prompt">$</span> <span class="cmd">changesafety migrate</span>
+<span class="prompt">$</span> <span class="cmd">changesafety serve --repo REPO --approval APPROVAL</span>
+<span class="prompt">$</span> <span class="cmd">changesafety worker --repo REPO --approval APPROVAL</span></pre></div>
+<p>Remote workers:</p>
+<div class="term-static"><div class="term-bar"><span></span><span></span><span></span><em>python examples/remote_demo.py</em></div><pre class="term-body"><span class="prompt">$</span> <span class="cmd">python examples/remote_demo.py</span></pre></div>
+<p>Resilience checks need Docker:</p>
+<div class="term-static"><div class="term-bar"><span></span><span></span><span></span><em>changesafety failspec pull</em></div><pre class="term-body"><span class="prompt">$</span> <span class="cmd">changesafety failspec pull</span>
+<span class="prompt">$</span> <span class="cmd">python examples/failspec_demo.py</span></pre></div>
+<p>The optional dashboard needs Node.js 20.9 or newer. See
+<a href="dashboard.html">dashboard</a>. Recorded usage is experimental. See
+<a href="usage-recording.html">recorded usage</a>.</p>
+<h2 id="next"><span class="hnum">6</span> Next</h2>
 <ul>
 <li><a href="architecture.html">How a check works</a></li>
 <li><a href="contracts.html">Approval and results</a></li>
@@ -203,7 +220,8 @@ and the report says which tests would have been chosen. See
 <a href="#2-run-the-built-in-example" class="top"><span>2</span>Run the built-in example</a>
 <a href="#3-check-a-real-repository" class="top"><span>3</span>Check a real repository</a>
 <a href="#4-read-the-result" class="top"><span>4</span>Read the result</a>
-<a href="#next" class="top"><span>5</span>Next</a></aside>
+<a href="#5-optional-pieces" class="top"><span>5</span>Optional pieces</a>
+<a href="#next" class="top"><span>6</span>Next</a></aside>
   </div>
   <footer class="foot">
   <div class="foot-brand">

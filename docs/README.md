@@ -82,7 +82,7 @@ The graph and planner are language-neutral.
 
 | Topic | Pages |
 |---|---|
-| Using ChangeSafety | [Manifest](reference.md), [Approval and results](contracts.md), [Logs and CI](observability.md), [Dashboard](dashboard.md), [Test selection](test-selection.md) |
+| Using ChangeSafety | [Getting started](getting-started.md), [Manifest](reference.md), [Approval and results](contracts.md), [Logs and CI](observability.md), [Dashboard](dashboard.md), [Test selection](test-selection.md) |
 | Design | [Architecture](architecture.md), [Dependency graph](graph-semantics.md), [Guarantees](invariants.md), [Design decisions](adr/) |
 | Trust | [Threat model](threat-model.md), [Dependencies](dependencies.md) |
 | Evaluation | [Benchmarks](benchmark-method.md), [Alternatives](alternatives.md) |

@@ -148,6 +148,42 @@ By default, test selection stays in shadow mode: the full suite still runs,
 and the report says which tests would have been chosen. See
 [test selection](test-selection.md).
 
+## 5. Optional pieces
+
+These are not needed for a local `check`.
+
+Durable mode needs PostgreSQL binaries on `PATH`:
+
+```sh
+python examples/coordinator_demo.py
+```
+
+To run it yourself, set `CHANGESAFETY_DSN` and `CHANGESAFETY_API_TOKEN`
+(16+ characters), then:
+
+```sh
+changesafety migrate
+changesafety serve --repo REPO --approval APPROVAL
+changesafety worker --repo REPO --approval APPROVAL
+```
+
+Remote workers:
+
+```sh
+python examples/remote_demo.py
+```
+
+Resilience checks need Docker:
+
+```sh
+changesafety failspec pull
+python examples/failspec_demo.py
+```
+
+The optional dashboard needs Node.js 20.9 or newer. See
+[dashboard](dashboard.md). Recorded usage is experimental. See
+[recorded usage](usage-recording.md).
+
 ## Next
 
 - [How a check works](architecture.md)
