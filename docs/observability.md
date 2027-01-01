@@ -224,3 +224,11 @@ exit "$code"
 
 Keep the approval file outside the change under review, and upload the run
 directory and trace file as build artifacts.
+
+This repository's CI reads `.github/changesafety-approval.yaml` from the base
+commit, then runs `changesafety check` in shadow. Shadow still runs every
+test. If the base commit has no manifest yet, CI runs pytest instead.
+
+Check runs committed files only, so the dashboard build is not present and
+those tests skip inside check. The approval file allows those skips. CI still
+runs the dashboard tests after the dashboard is built.

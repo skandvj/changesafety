@@ -1,0 +1,144 @@
+# Manifest for this repository. Shadow mode still runs the full suite.
+version: 1
+python_roots: [src]
+external_imports:
+  - fastapi
+  - google
+  - grpc
+  - opentelemetry
+  - psycopg
+  - psycopg_pool
+  - pydantic
+  - pytest
+  - redis
+  - uvicorn
+  - yaml
+ignored_paths:
+  - README.md
+  - CHANGELOG.md
+  - LICENSE
+  - CODE_OF_CONDUCT.md
+  - CONTRIBUTING.md
+  - SECURITY.md
+  - AGENTS.md
+  - docs/**
+  - site/**
+shared_inputs:
+  - paths:
+      - pyproject.toml
+      - requirements-dev.lock
+      - tests/conftest.py
+      - tests/helpers.py
+      - tests/harness.py
+      - tests/observe.py
+      - tests/remote_proc.py
+components:
+  analysis:
+    paths: [src/changesafety/analysis/**]
+    checks: [unit, e2e]
+  cli:
+    paths: [src/changesafety/cli/**]
+    checks: [unit, e2e]
+  coordinator:
+    paths: [src/changesafety/coordinator/**]
+    checks: [integration]
+  dispatch:
+    paths: [src/changesafety/dispatch/**]
+    checks: [integration]
+  evidence:
+    paths: [src/changesafety/evidence/**]
+    checks: [unit, e2e]
+  executors:
+    paths: [src/changesafety/executors/**]
+    checks: [unit, e2e]
+  failspec:
+    paths: [src/changesafety/failspec/**]
+    checks: [unit, e2e]
+  git:
+    paths: [src/changesafety/git/**]
+    checks: [e2e]
+  graph:
+    paths: [src/changesafety/graph/**]
+    checks: [unit, property, e2e]
+  planning:
+    paths: [src/changesafety/planning/**]
+    checks: [unit, e2e]
+  policy:
+    paths: [src/changesafety/policy/**]
+    checks: [unit, e2e]
+  remote:
+    paths: [src/changesafety/remote/**]
+    checks: [integration]
+  selector:
+    paths: [src/changesafety/selector/**]
+    checks: [e2e]
+  storage:
+    paths: [src/changesafety/storage/**]
+    checks: [integration]
+  telemetry:
+    paths: [src/changesafety/telemetry/**]
+    checks: [e2e, integration]
+  package-root:
+    paths:
+      - src/changesafety/__init__.py
+      - src/changesafety/errors.py
+      - src/changesafety/limits.py
+      - src/changesafety/py.typed
+    checks: [unit, e2e]
+  dashboard:
+    paths: [dashboard/**]
+    checks: [dashboard]
+  examples:
+    paths: [examples/**]
+    checks: [e2e]
+  scripts:
+    paths: [scripts/**]
+    checks: [unit]
+  ci:
+    paths: [.github/**]
+    checks: [e2e]
+  benchmarks:
+    paths: [benchmarks/**]
+    checks: [unit]
+checks:
+  unit:
+    executor: pytest
+    args: [tests/unit]
+    inputs: [tests/unit/**]
+    timeout_seconds: 180
+    required: true
+  property:
+    executor: pytest
+    args: [tests/property]
+    inputs: [tests/property/**]
+    timeout_seconds: 180
+    required: true
+  e2e:
+    executor: pytest
+    args: [tests/e2e]
+    inputs: [tests/e2e/**]
+    timeout_seconds: 300
+    required: true
+  integration:
+    executor: pytest
+    args: [tests/integration]
+    inputs: [tests/integration/**]
+    timeout_seconds: 300
+    required: true
+  dashboard:
+    executor: pytest
+    args: [tests/integration/test_dashboard.py]
+    inputs: [tests/integration/test_dashboard.py, dashboard/**]
+    timeout_seconds: 180
+    required: true
+full_suite:
+  executor: pytest
+  args: [tests/unit, tests/property, tests/e2e, tests/integration]
+  inputs:
+    - tests/**
+    - src/**
+    - examples/**
+    - dashboard/**
+    - pyproject.toml
+  timeout_seconds: 600
+  covers_checks: [unit, property, e2e, integration, dashboard]

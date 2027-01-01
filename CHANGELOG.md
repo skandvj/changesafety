@@ -21,6 +21,12 @@ Notable changes to ChangeSafety are recorded here. The format follows
 - A landing page and docs site. Build it with `python3.13 scripts/build_site.py`.
 - The landing headline starts with a lowercase w.
 - Exit codes on the landing page stay in a horizontal row on small screens.
+- Pull requests in this repository run `changesafety check` in shadow after
+  the base commit has a manifest. Shadow still runs every test.
+- Pytest keeps absolute `PATH` entries so tests can find tools such as
+  `initdb`. Relative `PATH` entries are still ignored.
+- Checkouts contain committed files only, so dashboard tests skip inside
+  check. CI still runs them after the dashboard is built.
 
 - Experimental `verify --record-usage`, which records the files each test file
   uses and reports, for advice only, which test files an earlier recording

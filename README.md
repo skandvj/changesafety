@@ -99,8 +99,11 @@ fully safe on 79 of 100. See [test selection](docs/test-selection.md).
 ## CI
 
 The same `check` command runs in GitHub Actions. `actions/checkout` needs
-`fetch-depth: 0` so `HEAD~1` is available. There is no published GitHub Action
-yet. See [logs and CI](docs/observability.md).
+`fetch-depth: 0` so the base commit is available. This repository runs that
+check in shadow on pull requests and on `main`: every test still runs, and
+the report says which tests the change needed. The approval file is read from
+the base commit. If the base commit has no manifest yet, CI runs pytest.
+There is no published GitHub Action yet. See [logs and CI](docs/observability.md).
 
 | Exit | Meaning |
 |---|---|

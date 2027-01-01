@@ -128,6 +128,18 @@ def test_environment_requirement_and_isolation(tmp_path, monkeypatch):
     assert execute(tmp_path, {"test_x.py": body}).outcome == "SUCCESS"
 
 
+def test_pytest_path_keeps_absolute_tools_and_drops_relative_entries(tmp_path, monkeypatch):
+    monkeypatch.setenv("PATH", f".{os.pathsep}{os.environ['PATH']}")
+    body = (
+        "import os, shutil\n"
+        "def test_a():\n"
+        "    parts = [p for p in os.environ['PATH'].split(os.pathsep) if p]\n"
+        "    assert parts and all(os.path.isabs(p) for p in parts)\n"
+        "    assert shutil.which('git')\n"
+    )
+    assert execute(tmp_path, {"test_x.py": body}).outcome == "SUCCESS"
+
+
 def test_unmet_environment(tmp_path):
     assert execute(tmp_path, {"test_x.py": OK}, env={"python": "2.7"}).outcome == "UNSUPPORTED"
 

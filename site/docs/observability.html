@@ -358,6 +358,12 @@ its exit code. A pipeline can react to each one:</p>
 <span class="prompt">$</span> <span class="cmd">exit &quot;$code&quot;</span></pre></div>
 <p>Keep the approval file outside the change under review, and upload the run
 directory and trace file as build artifacts.</p>
+<p>This repository's CI reads <code>.github/changesafety-approval.yaml</code> from the base
+commit, then runs <code>changesafety check</code> in shadow. Shadow still runs every
+test. If the base commit has no manifest yet, CI runs pytest instead.</p>
+<p>Check runs committed files only, so the dashboard build is not present and
+those tests skip inside check. The approval file allows those skips. CI still
+runs the dashboard tests after the dashboard is built.</p>
       <nav class="pager">
 <a href="contracts.html"><span>Previous</span>Approval and results</a>
 <a class="next" href="dashboard.html"><span>Next</span>Dashboard</a>
