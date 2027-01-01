@@ -70,8 +70,14 @@
   <code>--json</code>, <code>CHANGESAFETY_APPROVAL</code>, and <code>NO_COLOR</code>.</li>
 <li>A landing page and docs site. Build it with <code>python3.13 scripts/build_site.py</code>.</li>
 <li>The landing headline starts with a lowercase w.</li>
+<li>Exit codes on the landing page stay in a horizontal row on small screens.</li>
+<li>Pull requests in this repository run <code>changesafety check</code> in shadow after
+  the base commit has a manifest. Shadow still runs every test.</li>
+<li>Pytest keeps absolute <code>PATH</code> entries so tests can find tools such as
+  <code>initdb</code>. Relative <code>PATH</code> entries are still ignored.</li>
 <li>
-<p>Exit codes on the landing page stay in a horizontal row on small screens.</p>
+<p>Checkouts contain committed files only, so dashboard tests skip inside
+  check. CI still runs them after the dashboard is built.</p>
 </li>
 <li>
 <p>Experimental <code>verify --record-usage</code>, which records the files each test file

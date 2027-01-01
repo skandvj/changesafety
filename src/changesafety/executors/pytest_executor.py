@@ -20,6 +20,15 @@ from changesafety.executors.process import run_bounded
 from changesafety.executors.selection import BOOT_FILES, MAX_RECORDING_BYTES
 
 PINNED_PYTEST = "9.2.0"
+
+
+def _safe_path() -> str:
+    """Keep absolute PATH entries so tests can find tools such as initdb."""
+    raw = os.environ.get("PATH", os.defpath)
+    parts = [p for p in raw.split(os.pathsep) if p and os.path.isabs(p)]
+    return os.pathsep.join(parts) or os.defpath
+
+
 ALLOWED_FLAGS = frozenset({"-x", "--strict-markers", "--strict-config"})
 ENV_KEYS = frozenset({"python", "platform"})
 MAX_EVENTS_BYTES = 50_000_000
@@ -146,7 +155,7 @@ def _sources(workdir: Path, roots: tuple[str, ...]) -> dict[str, list[str]]:
 
 class PytestExecutor:
     name = "pytest"
-    version = f"pytest-{PINNED_PYTEST}/adapter-2"
+    version = f"pytest-{PINNED_PYTEST}/adapter-3"
 
     def validate(self, args: tuple[str, ...], environment: Mapping[str, str]) -> str | None:
         targets = 0
@@ -215,7 +224,7 @@ class PytestExecutor:
             shutil.copy(Path(__file__).with_name("_pytest_recorder.py"), private / "cs_recorder.py")
             events_file = private / "events.jsonl"
             env = {
-                "PATH": os.defpath, "HOME": tmp, "TMPDIR": tmp, "LC_ALL": "C.UTF-8",
+                "PATH": _safe_path(), "HOME": tmp, "TMPDIR": tmp, "LC_ALL": "C.UTF-8",
                 "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1", "PYTHONDONTWRITEBYTECODE": "1",
                 "PYTHONHASHSEED": "0", "CHANGESAFETY_EVENTS": str(events_file),
                 "CHANGESAFETY_ROOT": str(workdir),

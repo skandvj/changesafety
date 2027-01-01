@@ -36,7 +36,7 @@ not a sandbox. The boundary is the decision to trust a commit.
 | Self-approval through the manifest | Approval and state must be outside the repository |
 | Swapped or revoked approval | Plan rebuilt at verify time |
 | Argument injection | Allowlisted flags, relative targets, no shell |
-| Leaked environment secrets | Minimal environment |
+| Leaked environment secrets | Minimal environment; pytest keeps absolute `PATH` entries so tests can find tools |
 | Checkout filters and hooks | Blobs written directly; symlinks refused |
 | Hung or runaway tests | Timeout, process-group kill, output cap |
 | Tampered stored plan | Digest verified |

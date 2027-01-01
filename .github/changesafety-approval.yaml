@@ -1,0 +1,57 @@
+version: 1
+policy_version: draft-1
+root_commits:
+- df4432490b4c0444c708de90688f86af60029e21
+trust: attested
+mode: shadow
+test_selection: shadow
+checks:
+  dashboard: sha256:f96f3a60904d2314f9243e89312f67c5b207c6f6109734e7bfcd3b5819be72bc
+  e2e: sha256:8f5431558e473a9284bb43add1e2dc41299d59ab34ccc3df8904a9f100c9318f
+  integration: sha256:9cf6f3a99f399a76cd7948910318c2af655b78c9d4f0a3cdda84ec9c01bc6dc2
+  property: sha256:32d805f74db336a1e0dc18f58984c57d900b6d6fd1f65b1e1938c0c1d124f71a
+  unit: sha256:0b6dacaf1c33c2521ab6347a4e89ec589f522c638b8b57075332a6cd9f67f2be
+full_suite: sha256:76bf6bfb60e8cce50b7f8033dbf81c6fc637e1abe3e7fe08d3d63346311923d5
+
+ignored_docs:
+  - README.md
+  - CHANGELOG.md
+  - LICENSE
+  - CODE_OF_CONDUCT.md
+  - CONTRIBUTING.md
+  - SECURITY.md
+  - AGENTS.md
+  - docs/**
+  - site/**
+no_checks:
+  allow_docs_only: true
+# Checkouts contain committed files only. The dashboard build is not committed,
+# so these tests skip inside check. CI still runs them after the dashboard build.
+allowed_skips:
+  dashboard:
+    - tests/integration/test_dashboard.py::test_flags_keep_their_level
+    - tests/integration/test_dashboard.py::test_missing_token_and_unreachable_coordinator
+    - tests/integration/test_dashboard.py::test_pages_follow_the_stored_run
+    - tests/integration/test_dashboard.py::test_silent_coordinator_times_out
+    - tests/integration/test_dashboard.py::test_unsafe_coordinator_address_is_refused[ftp://127.0.0.1-must start with http:// or https://]
+    - tests/integration/test_dashboard.py::test_unsafe_coordinator_address_is_refused[http://127.0.0.1.example.invalid-Refusing to send the API token]
+    - tests/integration/test_dashboard.py::test_unsafe_coordinator_address_is_refused[http://127.0.0.1@example.invalid-cannot include credentials]
+    - tests/integration/test_dashboard.py::test_unsafe_coordinator_address_is_refused[http://example.invalid:8765-Refusing to send the API token]
+  integration:
+    - tests/integration/test_dashboard.py::test_flags_keep_their_level
+    - tests/integration/test_dashboard.py::test_missing_token_and_unreachable_coordinator
+    - tests/integration/test_dashboard.py::test_pages_follow_the_stored_run
+    - tests/integration/test_dashboard.py::test_silent_coordinator_times_out
+    - tests/integration/test_dashboard.py::test_unsafe_coordinator_address_is_refused[ftp://127.0.0.1-must start with http:// or https://]
+    - tests/integration/test_dashboard.py::test_unsafe_coordinator_address_is_refused[http://127.0.0.1.example.invalid-Refusing to send the API token]
+    - tests/integration/test_dashboard.py::test_unsafe_coordinator_address_is_refused[http://127.0.0.1@example.invalid-cannot include credentials]
+    - tests/integration/test_dashboard.py::test_unsafe_coordinator_address_is_refused[http://example.invalid:8765-Refusing to send the API token]
+  "@full-suite":
+    - tests/integration/test_dashboard.py::test_flags_keep_their_level
+    - tests/integration/test_dashboard.py::test_missing_token_and_unreachable_coordinator
+    - tests/integration/test_dashboard.py::test_pages_follow_the_stored_run
+    - tests/integration/test_dashboard.py::test_silent_coordinator_times_out
+    - tests/integration/test_dashboard.py::test_unsafe_coordinator_address_is_refused[ftp://127.0.0.1-must start with http:// or https://]
+    - tests/integration/test_dashboard.py::test_unsafe_coordinator_address_is_refused[http://127.0.0.1.example.invalid-Refusing to send the API token]
+    - tests/integration/test_dashboard.py::test_unsafe_coordinator_address_is_refused[http://127.0.0.1@example.invalid-cannot include credentials]
+    - tests/integration/test_dashboard.py::test_unsafe_coordinator_address_is_refused[http://example.invalid:8765-Refusing to send the API token]

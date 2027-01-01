@@ -1,4 +1,6 @@
 # Runs the test suite and a shadow-mode verification of the bundled synthetic fixture.
+# After this repository has a manifest on the base commit, pull requests also run
+# `changesafety check` in shadow. Shadow still runs every test.
 name: ci
 
 on:
@@ -18,6 +20,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
@@ -34,18 +37,6 @@ jobs:
           mypy
       - name: Pull FailSpec images
         run: changesafety failspec pull
-      - name: Unit and acceptance tests
-        run: |
-          export PATH="$(pg_config --bindir):$PATH"
-          # These tests skip when a tool is missing, so fail early here.
-          command -v initdb
-          command -v redis-server
-          command -v openssl
-          python -m pytest -q
-      - name: Shadow verification
-        run: python examples/shadow_ci.py evidence
-      - name: Quickstart
-        run: python examples/quickstart.py
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
@@ -56,10 +47,72 @@ jobs:
           npm audit --audit-level=high
           npm run typecheck
           npm run build
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ${{ runner.temp }}/changesafety-state
+          key: changesafety-state-${{ github.ref }}-${{ github.sha }}
+          restore-keys: |
+            changesafety-state-${{ github.ref }}-
+            changesafety-state-
+      - name: Choose revisions
+        id: revs
+        run: |
+          # Checkout of a pull request is the merge commit. Analyze that tree.
+          echo "head=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "base=${{ github.event.pull_request.base.sha }}" >> "$GITHUB_OUTPUT"
+            echo "compare=merge-base" >> "$GITHUB_OUTPUT"
+          else
+            echo "base=$(git rev-parse HEAD~1)" >> "$GITHUB_OUTPUT"
+            echo "compare=direct" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Unit and acceptance tests
+        run: |
+          export PATH="$(pg_config --bindir):$PATH"
+          # These tests skip when a tool is missing, so fail early here.
+          command -v initdb
+          command -v redis-server
+          command -v openssl
+          base="${{ steps.revs.outputs.base }}"
+          head="${{ steps.revs.outputs.head }}"
+          compare="${{ steps.revs.outputs.compare }}"
+          git cat-file -e "$base^{commit}"
+          if git cat-file -e "$base:changesafety.yaml" && git cat-file -e "$base:.github/changesafety-approval.yaml"; then
+            mkdir -p "$RUNNER_TEMP/changesafety-state" evidence
+            git show "$base:.github/changesafety-approval.yaml" > "$RUNNER_TEMP/approval.yaml"
+            code=0
+            changesafety check --repo . --base "$base" --head "$head" --compare "$compare" \
+              --approval "$RUNNER_TEMP/approval.yaml" \
+              --state-dir "$RUNNER_TEMP/changesafety-state" \
+              --format json --no-color > evidence/shadow-check.json || code=$?
+            python - <<'PY'
+          import json
+          from pathlib import Path
+          doc = json.loads(Path("evidence/shadow-check.json").read_text())
+          sel = doc.get("selection") or {}
+          print(f"verdict: {doc.get('verdict')}")
+          print(f"mode: {doc.get('mode')}")
+          if sel:
+              print("test selection:", sel.get("mode"), sel.get("status"), sel.get("detail") or "")
+              tests = sel.get("tests") or []
+              total = sel.get("total")
+              if total:
+                  print(f"would run {len(tests)} of {total} tests")
+              missed = sel.get("missed_failures") or []
+              print(f"failures missed by selection: {len(missed)}")
+          PY
+            exit "$code"
+          else
+            echo "Base commit has no manifest or approval file; running the full pytest suite."
+            python -m pytest -q
+          fi
+      - name: Shadow verification
+        run: python examples/shadow_ci.py evidence
+      - name: Quickstart
+        run: python examples/quickstart.py
       - name: Dashboard runtime tests
         run: |
           export PATH="$(pg_config --bindir):$PATH"
-          # These skip during the main test run, before the dashboard is built.
           test -f dashboard/.next/BUILD_ID
           python -m pytest -q tests/integration/test_dashboard.py
       - name: Python dependency audit
