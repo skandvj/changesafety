@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Benchmarks · ChangeSafety</title>
+  <link rel="icon" href="../favicon.ico" sizes="any">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="home-top docs-top">
+    <a class="brand" href="../index.html">
+      <svg class="mark" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><rect x="14.5" y="13.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><path d="M9.5 7h5.2c1.4 0 2.3.9 2.3 2.3V13.5" stroke="currentColor" stroke-width="1.5"/></svg>
+      ChangeSafety
+    </a>
+    <div class="home-top-actions">
+      <a class="nav-github" href="https://github.com/skandvj/changesafety"
+         aria-label="ChangeSafety on GitHub">
+        <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.65 7.65 0 0 1 8 3.58c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+    </div>
+  </header>
+  <div class="docs">
+    <aside class="side"><button class="docs-menu" type="button" data-docs-menu aria-expanded="false">Browse docs</button>
+<div data-nav>
+<h2>Start</h2>
+<a href="index.html">Overview</a>
+<a href="getting-started.html">Getting started</a>
+<a href="test-selection.html">Test selection</a>
+<a href="usage-recording.html">Recorded usage</a>
+<h2>Use ChangeSafety</h2>
+<a href="reference.html">Manifest</a>
+<a href="contracts.html">Approval and results</a>
+<a href="observability.html">Logs and CI</a>
+<a href="dashboard.html">Dashboard</a>
+<h2>Design</h2>
+<a href="architecture.html">How it works</a>
+<a href="graph-semantics.html">Dependency graph</a>
+<a href="invariants.html">Guarantees</a>
+<a href="adr/index.html">Design decisions</a>
+<h2>Project</h2>
+<a href="threat-model.html">Threat model</a>
+<a href="dependencies.html">Dependencies</a>
+<a href="benchmark-method.html" aria-current="page">Benchmarks</a>
+<a href="alternatives.html">Alternatives</a>
+<a href="changelog.html">Changelog</a>
+<a href="contributing.html">Contributing</a>
+<a href="security.html">Security</a>
+</div></aside>
+    <main class="article" id="content">
+      <h1 id="benchmarks">Benchmarks</h1>
+<p>All workloads are <strong>synthetic</strong>. Raw data: <code>benchmarks/results/bench.json</code>.
+Reproduce with <code>python -m benchmarks.run</code>.</p>
+<p>Environment: Apple M3 Pro (11 cores), macOS 26.5, Python 3.13.9, Git 2.51.2.</p>
+<h2 id="timing"><span class="hnum">1</span> Timing</h2>
+<p>Random DAG, seed 0, three imports per module, 20 packages. The root module
+changes, so every module is affected. One warm-up, then the median of 5 runs
+(3 for end-to-end).</p>
+<table>
+<thead>
+<tr>
+<th>Modules</th>
+<th>Edges</th>
+<th>Build</th>
+<th>Traversal</th>
+<th>Full analysis</th>
+<th>Plan only</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>200</td>
+<td>1,394</td>
+<td>12 ms</td>
+<td>0.5 ms</td>
+<td>194 ms</td>
+<td>10 ms</td>
+</tr>
+<tr>
+<td>1,000</td>
+<td>6,994</td>
+<td>65 ms</td>
+<td>3.1 ms</td>
+<td>541 ms</td>
+<td>49 ms</td>
+</tr>
+<tr>
+<td>3,000</td>
+<td>20,994</td>
+<td>207 ms</td>
+<td>11 ms</td>
+<td>1,544 ms</td>
+<td>160 ms</td>
+</tr>
+</tbody>
+</table>
+<figure class="chart-card">
+  <figcaption>ChangeSafety full analysis · synthetic DAG</figcaption>
+  <div class="cmp">
+    <div class="cmp-line cs"><span>200 modules</span><b style="--w:12.6%"></b><em>194 ms</em></div>
+    <div class="cmp-line cs"><span>1,000 modules</span><b style="--w:35%"></b><em>541 ms</em></div>
+    <div class="cmp-line cs"><span>3,000 modules</span><b style="--w:100%"></b><em>1,544 ms</em></div>
+  </div>
+</figure>
+
+<p>Three rebuilds per size gave one plan ID. Peak RSS of the whole benchmark
+process was 199 MB.</p>
+<h2 id="fixtures-and-selectivity"><span class="hnum">2</span> Fixtures and selectivity</h2>
+<p>13 of 13 polyglot scenarios matched their expectations.</p>
+<p>Ten components with one check each:</p>
+<table>
+<thead>
+<tr>
+<th>Topology</th>
+<th>Selected</th>
+<th>Expected</th>
+<th>Missed</th>
+<th>Gaps</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sparse</td>
+<td>2/10</td>
+<td>2</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>diamond</td>
+<td>4/10</td>
+<td>4</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>dense</td>
+<td>10/10</td>
+<td>10</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>test only</td>
+<td>1/10</td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>shared config</td>
+<td>10/10</td>
+<td>10</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>unknown import</td>
+<td>1/10</td>
+<td>1</td>
+<td>0</td>
+<td>1</td>
+</tr>
+<tr>
+<td>hidden runtime link</td>
+<td>1/10</td>
+<td>2</td>
+<td>1</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+<p>No topology over-selected. The last row is deliberately constructed: an
+undeclared runtime dependency is missed without any gap.</p>
+<h2 id="execution"><span class="hnum">3</span> Execution</h2>
+<p>One greenhouse shadow run: 4 of 9 checks selected plus the full suite,
+756 ms total, 126-193 ms per task.</p>
+<figure class="chart-card">
+  <figcaption>Greenhouse checks · one soil.py change</figcaption>
+  <div class="legend">
+    <span><i class="swatch full"></i>Typical CI · every check</span>
+    <span><i class="swatch cs"></i>ChangeSafety selected</span>
+  </div>
+  <div class="stack">
+    <div class="stack-row">
+      <strong>This change</strong>
+      <div class="stack-track"><i style="--w:44.4%"></i></div>
+      <em>4 / 9</em>
+      <span>5 skipped</span>
+    </div>
+  </div>
+</figure>
+
+<h2 id="limitations"><span class="hnum">4</span> Limitations</h2>
+<p>Tiny files, one machine, few repetitions, no tail percentiles. Expectations
+were written by the project's authors. None of this predicts behavior on real code.</p>
+<h2 id="coordination"><span class="hnum">5</span> Coordination</h2>
+<p><code>python -m benchmarks.coordination</code>, raw output in <code>benchmarks/results/coordination.txt</code>.
+PostgreSQL 14.19 with <code>fsync=off</code>, 240 no-op tasks, one trial per setting,
+measured without connection pooling.</p>
+<table>
+<thead>
+<tr>
+<th>Worker threads</th>
+<th>Tasks/s</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>155</td>
+</tr>
+<tr>
+<td>2</td>
+<td>265</td>
+</tr>
+<tr>
+<td>4</td>
+<td>387</td>
+</tr>
+<tr>
+<td>8</td>
+<td>385</td>
+</tr>
+</tbody>
+</table>
+<p>With 100,000 task rows, claim and expiry queries used their partial indexes
+and ran in under 0.1 ms. Disabling fsync flatters these numbers.</p>
+<h2 id="remote-workers"><span class="hnum">6</span> Remote workers</h2>
+<p><code>python -m benchmarks.remote_workers</code>, raw output in <code>benchmarks/results/remote_workers.txt</code>.
+Separate worker processes on one M3 Pro ran real pytest tasks from the
+greenhouse fixture, before connection pooling and server-side waiting were
+added: 24 tasks per trial, 3 trials, one warm-up run.</p>
+<table>
+<thead>
+<tr>
+<th>Workers</th>
+<th>Tasks/s (median)</th>
+<th>Attempt p50 / p95</th>
+<th>Run p50 / p95</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>5.3</td>
+<td>176 / 198 ms</td>
+<td>4.3 / 4.5 s</td>
+</tr>
+<tr>
+<td>2</td>
+<td>9.5</td>
+<td>200 / 232 ms</td>
+<td>2.5 / 2.7 s</td>
+</tr>
+<tr>
+<td>4</td>
+<td>15.8</td>
+<td>233 / 276 ms</td>
+<td>1.5 / 1.5 s</td>
+</tr>
+</tbody>
+</table>
+<p>No errors. An idle acquire call took 5.1 ms (p50) and 9.3 ms (p95). The
+coordinator used 3.8 CPU seconds and peaked at 60 MB. Run p95 comes from only
+12 runs. Loopback networking and <code>fsync=off</code> flatter these numbers.</p>
+<h2 id="delivery-comparison"><span class="hnum">7</span> Delivery comparison</h2>
+<p><code>python -m benchmarks.delivery</code>, raw output in <code>benchmarks/results/delivery.txt</code>. Four
+workers, no-op tasks, three interleaved trials per mode. <code>local-wake</code> is a
+benchmark-only control where the server waits in memory.</p>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Lag p50 / p95</th>
+<th>Tasks/s</th>
+<th>Idle DB connections/s</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Poll every 500 ms (then the default)</td>
+<td>243 / 353 ms</td>
+<td>42-55</td>
+<td>15</td>
+</tr>
+<tr>
+<td>Poll every 50 ms</td>
+<td>23 / 54 ms</td>
+<td>91-93</td>
+<td>129</td>
+</tr>
+<tr>
+<td>local-wake</td>
+<td>12 / 13 ms</td>
+<td>93-99</td>
+<td>8</td>
+</tr>
+<tr>
+<td>Redis Streams</td>
+<td>17 / 21 ms</td>
+<td>77-84</td>
+<td>3</td>
+</tr>
+</tbody>
+</table>
+<p>No errors. One machine, one coordinator, 24 lag samples per mode, no
+persistence in either store. No-op tasks exaggerate per-task overhead.</p>
+<h2 id="pooling-and-waiting"><span class="hnum">8</span> Pooling and waiting</h2>
+<p><code>python -m benchmarks.pool</code>, raw output in <code>benchmarks/results/pool.txt</code>, same
+workload as the delivery comparison.</p>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Lag p50 / p95</th>
+<th>Tasks/s</th>
+<th>Idle DB operations/s</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Before</td>
+<td>246 / 353 ms</td>
+<td>54</td>
+<td>15</td>
+</tr>
+<tr>
+<td>Pool only</td>
+<td>296 / 504 ms</td>
+<td>76-77</td>
+<td>14</td>
+</tr>
+<tr>
+<td>Wait only</td>
+<td>12 / 13 ms</td>
+<td>96-99</td>
+<td>2</td>
+</tr>
+<tr>
+<td>Pool and wait</td>
+<td>6 / 9 ms</td>
+<td>201-211</td>
+<td>2</td>
+</tr>
+</tbody>
+</table>
+<p>No errors. These are no-op tasks; with real tests, execution time dominates.</p>
+<h2 id="telemetry-overhead"><span class="hnum">9</span> Telemetry overhead</h2>
+<p><code>python -m benchmarks.telemetry</code>, raw output in <code>benchmarks/results/telemetry.txt</code>.
+Eight trials per mode in alternating order, exporting to a local file. Each
+trial averaged 5 local runs and then ran 180 no-op tasks through one gRPC
+worker with 4 slots in the same process.</p>
+<table>
+<thead>
+<tr>
+<th>Measure (median)</th>
+<th>Off</th>
+<th>On</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One span</td>
+<td>0.2 µs</td>
+<td>16 µs</td>
+</tr>
+<tr>
+<td>One metric update</td>
+<td>0.1 µs</td>
+<td>5 µs</td>
+</tr>
+<tr>
+<td>Local run</td>
+<td>298 ms</td>
+<td>311 ms</td>
+</tr>
+<tr>
+<td>Coordinated tasks/s</td>
+<td>154</td>
+<td>145</td>
+</tr>
+<tr>
+<td>CPU per coordinated task</td>
+<td>13.0 ms</td>
+<td>13.3 ms</td>
+</tr>
+</tbody>
+</table>
+<p>The local run ranges overlap (286-327 ms off, 296-334 ms on), so that
+difference is inconclusive. Throughput of no-op tasks fell about 6%. With real
+tests, execution time dominates. Network export was not measured.</p>
+<h2 id="first-run"><span class="hnum">10</span> First run</h2>
+<p><code>python scripts/clean_room.py</code>, raw output in <code>benchmarks/results/clean-room.txt</code>.
+The script copies the project into a new directory, creates a virtual
+environment, installs from the lock file, and runs <code>examples/quickstart.py</code>.
+Python 3.13 and Git were already installed.</p>
+<table>
+<thead>
+<tr>
+<th>Run</th>
+<th>Install</th>
+<th>Quickstart</th>
+<th>Total</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>pip cache warm</td>
+<td>8.8 s</td>
+<td>1.9 s</td>
+<td>10.8 s</td>
+</tr>
+<tr>
+<td><code>PIP_NO_CACHE_DIR=1</code></td>
+<td>18.6 s</td>
+<td>1.9 s</td>
+<td>20.5 s</td>
+</tr>
+</tbody>
+</table>
+<p>Both runs ended with PASS. Each is a single trial on one machine and one
+network. The install time covers <code>requirements-dev.lock</code>, the same set the
+README installs, which includes the server, telemetry, and development tools.
+Cloning the repository and installing Python or Git are not included.</p>
+      <nav class="pager">
+<a href="dependencies.html"><span>Previous</span>Dependencies</a>
+<a class="next" href="alternatives.html"><span>Next</span>Alternatives</a>
+</nav>
+    </main>
+    <aside class="toc"><h2>On this page</h2>
+<a href="#timing" class="top"><span>1</span>Timing</a>
+<a href="#fixtures-and-selectivity" class="top"><span>2</span>Fixtures and selectivity</a>
+<a href="#execution" class="top"><span>3</span>Execution</a>
+<a href="#limitations" class="top"><span>4</span>Limitations</a>
+<a href="#coordination" class="top"><span>5</span>Coordination</a>
+<a href="#remote-workers" class="top"><span>6</span>Remote workers</a>
+<a href="#delivery-comparison" class="top"><span>7</span>Delivery comparison</a>
+<a href="#pooling-and-waiting" class="top"><span>8</span>Pooling and waiting</a>
+<a href="#telemetry-overhead" class="top"><span>9</span>Telemetry overhead</a>
+<a href="#first-run" class="top"><span>10</span>First run</a></aside>
+  </div>
+  <footer class="foot">
+  <div class="foot-brand">
+    <a class="brand" href="../index.html">
+      <svg class="mark" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><rect x="14.5" y="13.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><path d="M9.5 7h5.2c1.4 0 2.3.9 2.3 2.3V13.5" stroke="currentColor" stroke-width="1.5"/></svg>
+      ChangeSafety
+    </a>
+    <p>Maps a Git change, chooses its tests, and shows what a shorter CI run would miss.</p>
+  </div>
+  <div class="foot-cols">
+    <div>
+      <h2>Docs</h2>
+      <a href="../docs/index.html">Overview</a>
+      <a href="../docs/getting-started.html">Getting started</a>
+      <a href="../docs/test-selection.html">Test selection</a>
+      <a href="../docs/benchmark-method.html">Benchmarks</a>
+    </div>
+    <div>
+      <h2>Project</h2>
+      <a href="https://github.com/skandvj/changesafety">GitHub</a>
+      <a href="../docs/contributing.html">Contributing</a>
+      <a href="../docs/security.html">Security</a>
+      <a href="../docs/changelog.html">Changelog</a>
+    </div>
+    <div>
+      <h2>Use</h2>
+      <a href="../index.html#github-actions">GitHub Actions</a>
+      <a href="../docs/threat-model.html">Threat model</a>
+      <a href="../docs/architecture.html">How it works</a>
+    </div>
+  </div>
+  <div class="foot-base">
+    <span>Apache 2.0 · Built by Skand Vijay</span>
+    <span>Early software · Python 3.13 · macOS or Linux</span>
+  </div>
+</footer>
+  <script src="../assets/site.js"></script>
+</body>
+</html>

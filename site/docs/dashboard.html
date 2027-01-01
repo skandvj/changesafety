@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard · ChangeSafety</title>
+  <link rel="icon" href="../favicon.ico" sizes="any">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="home-top docs-top">
+    <a class="brand" href="../index.html">
+      <svg class="mark" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><rect x="14.5" y="13.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><path d="M9.5 7h5.2c1.4 0 2.3.9 2.3 2.3V13.5" stroke="currentColor" stroke-width="1.5"/></svg>
+      ChangeSafety
+    </a>
+    <div class="home-top-actions">
+      <a class="nav-github" href="https://github.com/skandvj/changesafety"
+         aria-label="ChangeSafety on GitHub">
+        <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.65 7.65 0 0 1 8 3.58c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+    </div>
+  </header>
+  <div class="docs">
+    <aside class="side"><button class="docs-menu" type="button" data-docs-menu aria-expanded="false">Browse docs</button>
+<div data-nav>
+<h2>Start</h2>
+<a href="index.html">Overview</a>
+<a href="getting-started.html">Getting started</a>
+<a href="test-selection.html">Test selection</a>
+<a href="usage-recording.html">Recorded usage</a>
+<h2>Use ChangeSafety</h2>
+<a href="reference.html">Manifest</a>
+<a href="contracts.html">Approval and results</a>
+<a href="observability.html">Logs and CI</a>
+<a href="dashboard.html" aria-current="page">Dashboard</a>
+<h2>Design</h2>
+<a href="architecture.html">How it works</a>
+<a href="graph-semantics.html">Dependency graph</a>
+<a href="invariants.html">Guarantees</a>
+<a href="adr/index.html">Design decisions</a>
+<h2>Project</h2>
+<a href="threat-model.html">Threat model</a>
+<a href="dependencies.html">Dependencies</a>
+<a href="benchmark-method.html">Benchmarks</a>
+<a href="alternatives.html">Alternatives</a>
+<a href="changelog.html">Changelog</a>
+<a href="contributing.html">Contributing</a>
+<a href="security.html">Security</a>
+</div></aside>
+    <main class="article" id="content">
+      <h1 id="dashboard">Dashboard</h1>
+<p>The dashboard is an optional, read-only web view of runs held by a
+coordinator. It shows the verdict and policy flags, why each component was
+affected, coverage gaps, a timeline of queue waits and attempts, and the
+evidence for each task. It displays stored results and never decides a
+verdict.</p>
+<h2 id="run-it"><span class="hnum">1</span> Run it</h2>
+<p>The coordinator must be running with PostgreSQL. Then:</p>
+<div class="term-static"><div class="term-bar"><span></span><span></span><span></span><em>cd dashboard</em></div><pre class="term-body"><span class="prompt">$</span> <span class="cmd">cd dashboard</span>
+<span class="prompt">$</span> <span class="cmd">npm ci</span>
+<span class="prompt">$</span> <span class="cmd">npm run build</span>
+<span class="prompt">$</span> <span class="cmd">CHANGESAFETY_API_TOKEN=... CHANGESAFETY_COORDINATOR=http://127.0.0.1:8765 npm start</span></pre></div>
+<p>Open http://127.0.0.1:3000. For a complete demo with throwaway data:</p>
+<div class="term-static"><div class="term-bar"><span></span><span></span><span></span><em>cd dashboard</em></div><pre class="term-body"><span class="prompt">$</span> <span class="cmd">cd dashboard &amp;&amp; npm ci &amp;&amp; npm run build &amp;&amp; cd ..</span>
+<span class="prompt">$</span> <span class="cmd">python examples/dashboard_demo.py</span></pre></div>
+<p>Node.js 20.9 or newer is required. <code>npm run dev</code> starts a development server.
+<code>CHANGESAFETY_TIMEOUT_SECONDS</code> changes how long the dashboard waits for the
+coordinator (default 15).</p>
+<h2 id="how-it-is-protected"><span class="hnum">2</span> How it is protected</h2>
+<ul>
+<li>The browser talks only to the dashboard server. The server adds the API
+  token, so the token never reaches the browser.</li>
+<li>The token travels over plain HTTP only to localhost. Any other coordinator
+  address must use HTTPS. Redirects are not followed.</li>
+<li>The dashboard sends only GET requests. There are no buttons that change a
+  run.</li>
+<li>Both servers listen on localhost only. The dashboard has no login of its
+  own, so anyone who can open its port can read every run. Do not expose it
+  to a network.</li>
+<li>Pages cannot be framed, and artifacts are always downloaded, never
+  displayed.</li>
+<li>Text from the repository is rendered as text.</li>
+</ul>
+<h2 id="reading-a-run"><span class="hnum">3</span> Reading a run</h2>
+<ul>
+<li>The policy result appears only after the run finishes. Reload the page to
+  see newer results.</li>
+<li><code>INFO</code> flags, such as a failed optional check, do not affect the verdict.</li>
+<li>A canceled run is labeled Canceled. Its verdict is INCONCLUSIVE.</li>
+<li>Arrows point from the change to what it affects. <strong>Show details</strong> lists the
+  full paths, line numbers, and import statements.</li>
+</ul>
+<h2 id="limitations"><span class="hnum">4</span> Limitations</h2>
+<ul>
+<li>One coordinator per dashboard.</li>
+<li>The run list shows the newest 100 runs.</li>
+<li>Local runs stored without a coordinator are not shown. Use
+  <code>changesafety report</code> or <code>changesafety summary</code> for those.</li>
+</ul>
+      <nav class="pager">
+<a href="observability.html"><span>Previous</span>Logs and CI</a>
+<a class="next" href="architecture.html"><span>Next</span>How it works</a>
+</nav>
+    </main>
+    <aside class="toc"><h2>On this page</h2>
+<a href="#run-it" class="top"><span>1</span>Run it</a>
+<a href="#how-it-is-protected" class="top"><span>2</span>How it is protected</a>
+<a href="#reading-a-run" class="top"><span>3</span>Reading a run</a>
+<a href="#limitations" class="top"><span>4</span>Limitations</a></aside>
+  </div>
+  <footer class="foot">
+  <div class="foot-brand">
+    <a class="brand" href="../index.html">
+      <svg class="mark" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><rect x="14.5" y="13.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><path d="M9.5 7h5.2c1.4 0 2.3.9 2.3 2.3V13.5" stroke="currentColor" stroke-width="1.5"/></svg>
+      ChangeSafety
+    </a>
+    <p>Maps a Git change, chooses its tests, and shows what a shorter CI run would miss.</p>
+  </div>
+  <div class="foot-cols">
+    <div>
+      <h2>Docs</h2>
+      <a href="../docs/index.html">Overview</a>
+      <a href="../docs/getting-started.html">Getting started</a>
+      <a href="../docs/test-selection.html">Test selection</a>
+      <a href="../docs/benchmark-method.html">Benchmarks</a>
+    </div>
+    <div>
+      <h2>Project</h2>
+      <a href="https://github.com/skandvj/changesafety">GitHub</a>
+      <a href="../docs/contributing.html">Contributing</a>
+      <a href="../docs/security.html">Security</a>
+      <a href="../docs/changelog.html">Changelog</a>
+    </div>
+    <div>
+      <h2>Use</h2>
+      <a href="../index.html#github-actions">GitHub Actions</a>
+      <a href="../docs/threat-model.html">Threat model</a>
+      <a href="../docs/architecture.html">How it works</a>
+    </div>
+  </div>
+  <div class="foot-base">
+    <span>Apache 2.0 · Built by Skand Vijay</span>
+    <span>Early software · Python 3.13 · macOS or Linux</span>
+  </div>
+</footer>
+  <script src="../assets/site.js"></script>
+</body>
+</html>

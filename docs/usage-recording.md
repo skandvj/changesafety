@@ -22,13 +22,28 @@ The demo builds a small repository with three test files. The first run
 records usage. The second breaks `src/bakery/cake.py`, which only one test
 file exercises:
 
-```text
+```terminal
+$ python examples/usage_demo.py
+== Second run: break src/bakery/cake.py
+
+ChangeSafety run run-627cb1cd6332445ba4cfb72d786ac448
+Plan: sha256:5fd0413973608ffdab1791b9d5b69494921b67941e5b0181db59a37008fc3cc5
+Head: 78e79c55a0e5e85f3d1a68c60eb1ff827d31ae5c
+
+  SUCCESS       bread (163 ms): all collected tests passed
+  TEST_FAILED   @full-suite (196 ms): tests failed
+  [FAIL] task_test_failed @full-suite
+
+Selected 1 of 1 checks; failures missed by selection: 1
+
 Recorded usage (experimental, advisory only)
   Would select 1 of 3 test files (1 of 3 tests), using the recording from 493e0789a938
   recorded             src/bakery/cake.py
     tests/test_menu.py: recorded src/bakery/cake.py
   Failing test files it would have missed: 0
   Recording saved for later runs
+
+Test selection (shadow): would run 1 of 3 tests; ran the full suite
 ```
 
 ## Use it on your repository

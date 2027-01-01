@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Import resolution · ChangeSafety</title>
+  <link rel="icon" href="../../favicon.ico" sizes="any">
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="home-top docs-top">
+    <a class="brand" href="../../index.html">
+      <svg class="mark" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><rect x="14.5" y="13.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><path d="M9.5 7h5.2c1.4 0 2.3.9 2.3 2.3V13.5" stroke="currentColor" stroke-width="1.5"/></svg>
+      ChangeSafety
+    </a>
+    <div class="home-top-actions">
+      <a class="nav-github" href="https://github.com/skandvj/changesafety"
+         aria-label="ChangeSafety on GitHub">
+        <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.65 7.65 0 0 1 8 3.58c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+    </div>
+  </header>
+  <div class="docs">
+    <aside class="side"><button class="docs-menu" type="button" data-docs-menu aria-expanded="false">Browse docs</button>
+<div data-nav>
+<h2>Start</h2>
+<a href="../index.html">Overview</a>
+<a href="../getting-started.html">Getting started</a>
+<a href="../test-selection.html">Test selection</a>
+<a href="../usage-recording.html">Recorded usage</a>
+<h2>Use ChangeSafety</h2>
+<a href="../reference.html">Manifest</a>
+<a href="../contracts.html">Approval and results</a>
+<a href="../observability.html">Logs and CI</a>
+<a href="../dashboard.html">Dashboard</a>
+<h2>Design</h2>
+<a href="../architecture.html">How it works</a>
+<a href="../graph-semantics.html">Dependency graph</a>
+<a href="../invariants.html">Guarantees</a>
+<a href="index.html">Design decisions</a>
+<a class="sub" href="0001-scope-and-tooling.html">Tooling and command-line conventions</a>
+<a class="sub" href="0002-git-access.html">Git access</a>
+<a class="sub" href="0003-import-resolution.html" aria-current="page">Import resolution</a>
+<a class="sub" href="0004-impact-and-change-facts.html">Impact and change facts</a>
+<a class="sub" href="0005-analyzer-interface.html">Analyzer interface and registry</a>
+<a class="sub" href="0006-artifacts-and-compatibility.html">Artifacts, declared dependencies, and compatibility</a>
+<a class="sub" href="0007-planning-and-policy.html">Planning, approval, and verdicts</a>
+<a class="sub" href="0008-execution.html">Local execution and pytest evidence</a>
+<a class="sub" href="0009-durable-coordination.html">Durable coordination on PostgreSQL</a>
+<a class="sub" href="0010-remote-workers.html">Remote workers over gRPC</a>
+<a class="sub" href="0011-redis-delivery.html">Optional Redis Streams delivery</a>
+<a class="sub" href="0012-pooling-and-waiting.html">Connection pooling and server-side waiting</a>
+<a class="sub" href="0013-failspec.html">FailSpec resilience executor</a>
+<a class="sub" href="0014-open-source.html">Open-source publication</a>
+<a class="sub" href="0015-observability.html">Observability</a>
+<a class="sub" href="0016-dashboard-and-setup.html">Dashboard and first-run setup</a>
+<a class="sub" href="0017-import-origin.html">Importing the checked commit</a>
+<a class="sub" href="0018-recorded-usage.html">Recorded usage as an advisory prediction</a>
+<a class="sub" href="0019-test-selection.html">Per-test selection with a shadow default</a>
+<h2>Project</h2>
+<a href="../threat-model.html">Threat model</a>
+<a href="../dependencies.html">Dependencies</a>
+<a href="../benchmark-method.html">Benchmarks</a>
+<a href="../alternatives.html">Alternatives</a>
+<a href="../changelog.html">Changelog</a>
+<a href="../contributing.html">Contributing</a>
+<a href="../security.html">Security</a>
+</div></aside>
+    <main class="article" id="content">
+      <h1 id="adr-0003-import-resolution">ADR 0003: Import resolution</h1>
+<p>These points define how imports are resolved:</p>
+<ol>
+<li><strong>Identity.</strong> Modules are keyed by repository path.</li>
+<li><strong>Roots.</strong> Nested roots are a configuration error. The same name supplied
+   by two roots, or a module file beside a directory of that name, is ambiguous,
+   and so is everything below it.</li>
+<li><strong>Implicit parents.</strong> Every module depends on the initializers of its own
+   ancestor packages.</li>
+<li><strong>Namespace packages.</strong> Directories without <code>__init__.py</code> are supported.
+   <code>from ns import x</code> is a gap when <code>ns.x</code> is absent, because a namespace
+   package has no attributes of its own. Importing a namespace subpackage
+   depends on the modules inside it.</li>
+<li><strong>Star imports.</strong> <code>from pkg import *</code> depends on every direct submodule,
+   since <code>__all__</code> may load any of them.</li>
+<li><strong>Shadowing.</strong> If a top-level name is local, a missing submodule is a gap
+   even when that name is also stdlib or declared external.</li>
+<li><strong>Conditions.</strong> Imports under <code>if</code>, <code>try</code>, loops, and <code>match</code> are marked
+   conditional. Enclosing functions and classes are recorded as context.</li>
+<li><strong>Dynamic mechanisms.</strong> The list is in <code>analysis/imports.py</code>. Any reference
+   counts, including importing the function itself. Also flagged: module-level
+   <code>__getattr__</code>, <code>vars(module)</code>, and <code>getattr(module, non_constant)</code>.</li>
+<li><strong>Unimportable files</strong> such as <code>my-script.py</code> stay in the graph with a gap.</li>
+</ol>
+      <nav class="pager">
+<a href="0002-git-access.html"><span>Previous</span>Git access</a>
+<a class="next" href="0004-impact-and-change-facts.html"><span>Next</span>Impact and change facts</a>
+</nav>
+    </main>
+    <aside class="toc"><h2>On this page</h2><p class='note'>No sections</p></aside>
+  </div>
+  <footer class="foot">
+  <div class="foot-brand">
+    <a class="brand" href="../../index.html">
+      <svg class="mark" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><rect x="14.5" y="13.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><path d="M9.5 7h5.2c1.4 0 2.3.9 2.3 2.3V13.5" stroke="currentColor" stroke-width="1.5"/></svg>
+      ChangeSafety
+    </a>
+    <p>Maps a Git change, chooses its tests, and shows what a shorter CI run would miss.</p>
+  </div>
+  <div class="foot-cols">
+    <div>
+      <h2>Docs</h2>
+      <a href="../../docs/index.html">Overview</a>
+      <a href="../../docs/getting-started.html">Getting started</a>
+      <a href="../../docs/test-selection.html">Test selection</a>
+      <a href="../../docs/benchmark-method.html">Benchmarks</a>
+    </div>
+    <div>
+      <h2>Project</h2>
+      <a href="https://github.com/skandvj/changesafety">GitHub</a>
+      <a href="../../docs/contributing.html">Contributing</a>
+      <a href="../../docs/security.html">Security</a>
+      <a href="../../docs/changelog.html">Changelog</a>
+    </div>
+    <div>
+      <h2>Use</h2>
+      <a href="../../index.html#github-actions">GitHub Actions</a>
+      <a href="../../docs/threat-model.html">Threat model</a>
+      <a href="../../docs/architecture.html">How it works</a>
+    </div>
+  </div>
+  <div class="foot-base">
+    <span>Apache 2.0 · Built by Skand Vijay</span>
+    <span>Early software · Python 3.13 · macOS or Linux</span>
+  </div>
+</footer>
+  <script src="../../assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contributing · ChangeSafety</title>
+  <link rel="icon" href="../favicon.ico" sizes="any">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="home-top docs-top">
+    <a class="brand" href="../index.html">
+      <svg class="mark" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><rect x="14.5" y="13.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><path d="M9.5 7h5.2c1.4 0 2.3.9 2.3 2.3V13.5" stroke="currentColor" stroke-width="1.5"/></svg>
+      ChangeSafety
+    </a>
+    <div class="home-top-actions">
+      <a class="nav-github" href="https://github.com/skandvj/changesafety"
+         aria-label="ChangeSafety on GitHub">
+        <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.65 7.65 0 0 1 8 3.58c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+    </div>
+  </header>
+  <div class="docs">
+    <aside class="side"><button class="docs-menu" type="button" data-docs-menu aria-expanded="false">Browse docs</button>
+<div data-nav>
+<h2>Start</h2>
+<a href="index.html">Overview</a>
+<a href="getting-started.html">Getting started</a>
+<a href="test-selection.html">Test selection</a>
+<a href="usage-recording.html">Recorded usage</a>
+<h2>Use ChangeSafety</h2>
+<a href="reference.html">Manifest</a>
+<a href="contracts.html">Approval and results</a>
+<a href="observability.html">Logs and CI</a>
+<a href="dashboard.html">Dashboard</a>
+<h2>Design</h2>
+<a href="architecture.html">How it works</a>
+<a href="graph-semantics.html">Dependency graph</a>
+<a href="invariants.html">Guarantees</a>
+<a href="adr/index.html">Design decisions</a>
+<h2>Project</h2>
+<a href="threat-model.html">Threat model</a>
+<a href="dependencies.html">Dependencies</a>
+<a href="benchmark-method.html">Benchmarks</a>
+<a href="alternatives.html">Alternatives</a>
+<a href="changelog.html">Changelog</a>
+<a href="contributing.html" aria-current="page">Contributing</a>
+<a href="security.html">Security</a>
+</div></aside>
+    <main class="article" id="content">
+      <h1 id="contributing">Contributing</h1>
+<p>Bug reports, fixes, documentation, and new features are welcome. Please follow
+the <a href="https://github.com/skandvj/changesafety/blob/main/CODE_OF_CONDUCT.md">Code of Conduct</a>.</p>
+<h2 id="before-you-start"><span class="hnum">1</span> Before you start</h2>
+<ul>
+<li>For a bug, open an issue with the command you ran, what you expected, and
+  what happened. Use a small synthetic example and leave out private code.</li>
+<li>For a security problem, follow <a href="security.html">SECURITY.md</a>.</li>
+<li>For a small fix, you can open a pull request directly.</li>
+<li>For a new feature or a change to a file format, open an issue first so we
+  can agree on the approach.</li>
+</ul>
+<h2 id="set-up"><span class="hnum">2</span> Set up</h2>
+<p>Follow the <a href="getting-started.html#setup">setup steps</a>. Some tests need extra tools and are
+skipped without them:</p>
+<table>
+<thead>
+<tr>
+<th>Tests</th>
+<th>Need</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tests/integration</code></td>
+<td>PostgreSQL binaries (<code>initdb</code>, <code>pg_ctl</code>) on <code>PATH</code></td>
+</tr>
+<tr>
+<td><code>tests/integration/test_streams.py</code></td>
+<td><code>redis-server</code> 6.2 or newer on <code>PATH</code></td>
+</tr>
+<tr>
+<td><code>tests/integration/test_dashboard.py</code></td>
+<td>Node.js and a built dashboard (<code>cd dashboard &amp;&amp; npm ci &amp;&amp; npm run build</code>)</td>
+</tr>
+<tr>
+<td><code>tests/e2e/test_failspec_docker.py</code></td>
+<td>Docker, then <code>changesafety failspec pull</code></td>
+</tr>
+</tbody>
+</table>
+<p>The tests start and stop their own temporary PostgreSQL and Redis servers.</p>
+<h2 id="check-your-change"><span class="hnum">3</span> Check your change</h2>
+<div class="term-static"><div class="term-bar"><span></span><span></span><span></span><em>ruff check --fix &amp;&amp; ruff format</em></div><pre class="term-body"><span class="prompt">$</span> <span class="cmd">ruff check --fix &amp;&amp; ruff format</span>
+<span class="prompt">$</span> <span class="cmd">mypy</span>
+<span class="prompt">$</span> <span class="cmd">pytest tests/unit tests/property </span> <span class="comment"> # quick</span>
+<span class="prompt">$</span> <span class="cmd">pytest                           </span> <span class="comment"> # everything, takes a few minutes</span></pre></div>
+<h2 id="rules-the-code-follows"><span class="hnum">4</span> Rules the code follows</h2>
+<ul>
+<li>Analysis reads committed Git objects and never executes repository content.</li>
+<li>Only <code>executors/</code> runs repository code, and only after approval and trust
+  checks.</li>
+<li>Missing or uncertain evidence must never produce PASS. Report what cannot be
+  analyzed as a gap.</li>
+<li>The same inputs must give the same report and plan ID.</li>
+<li>Keep <code>graph/</code>, <code>planning/</code>, and <code>policy/</code> independent of any one language.</li>
+<li>Register analyzers and executors in code. There is no dynamic plugin loading.</li>
+<li>FailSpec contracts must not accept hosts, commands, or images from users.
+  Faults apply only to containers that FailSpec created.</li>
+<li>In <code>storage/postgres.py</code>, lock the run or worker row before task rows. Keep
+  transactions short, never nest <code>conn()</code> or <code>tx()</code>, and never hold one while
+  a test runs.</li>
+<li>If behavior changes, bump the matching version: <code>ANALYZER_VERSION</code>,
+  <code>PLANNER_VERSION</code>, <code>Limits.version</code>, or the analyzer's or executor's own
+  version. A breaking format change needs a new schema version.</li>
+<li>Add a new numbered file in <code>storage/migrations/</code> for schema changes. Do not
+  edit an existing one.</li>
+</ul>
+<p>Read <a href="invariants.html">docs/invariants.md</a> before changing any of this.</p>
+<h2 id="extending-changesafety"><span class="hnum">5</span> Extending ChangeSafety</h2>
+<p>Paths are relative to <code>src/changesafety/</code>.</p>
+<ul>
+<li><strong>A new language.</strong> Implement <code>ArtifactAnalyzer</code> from
+  <code>analysis/analyzers.py</code>, add it to the suite in
+  <code>tests/e2e/test_analyzer_contract.py</code>, and register it in
+  <code>default_registry()</code> in <code>analysis/python_adapter.py</code>.</li>
+<li><strong>A new test runner.</strong> Implement the interfaces in <code>executors/contract.py</code>
+  and register it in <code>executors/registry.py</code>, including a <code>recheck</code> function
+  so the coordinator can verify remote results.</li>
+<li><strong>A new resilience fixture.</strong> <code>failspec/fixture.py</code> is currently written for
+  the single <code>greenhouse-service</code> fixture, so please open an issue first.</li>
+</ul>
+<h2 id="pull-requests"><span class="hnum">6</span> Pull requests</h2>
+<ol>
+<li>Fork the repository and create a branch.</li>
+<li>Keep each pull request focused on one change.</li>
+<li>Add tests for changed behavior. For a bug, add a test that fails without
+   the fix.</li>
+<li>Update the docs in <code>docs/</code> and add a line under <code>Unreleased</code> in
+   <a href="changelog.html">CHANGELOG.md</a> if users will notice the change. Record
+   significant design decisions as a new file in <a href="adr/index.html"><code>docs/adr/</code></a>.</li>
+<li>If you add a dependency, pin it and list its license in
+   <code>docs/dependencies.md</code>.</li>
+</ol>
+<p>If you use an AI coding assistant, point it at <a href="https://github.com/skandvj/changesafety/blob/main/AGENTS.md">AGENTS.md</a>. You are
+responsible for reviewing and testing whatever you submit.</p>
+<p>Submit only work you have the right to share. Contributions are accepted under
+the <a href="https://github.com/skandvj/changesafety/blob/main/LICENSE">Apache License 2.0</a>.</p>
+      <nav class="pager">
+<a href="changelog.html"><span>Previous</span>Changelog</a>
+<a class="next" href="security.html"><span>Next</span>Security</a>
+</nav>
+    </main>
+    <aside class="toc"><h2>On this page</h2>
+<a href="#before-you-start" class="top"><span>1</span>Before you start</a>
+<a href="#set-up" class="top"><span>2</span>Set up</a>
+<a href="#check-your-change" class="top"><span>3</span>Check your change</a>
+<a href="#rules-the-code-follows" class="top"><span>4</span>Rules the code follows</a>
+<a href="#extending-changesafety" class="top"><span>5</span>Extending ChangeSafety</a>
+<a href="#pull-requests" class="top"><span>6</span>Pull requests</a></aside>
+  </div>
+  <footer class="foot">
+  <div class="foot-brand">
+    <a class="brand" href="../index.html">
+      <svg class="mark" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><rect x="14.5" y="13.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><path d="M9.5 7h5.2c1.4 0 2.3.9 2.3 2.3V13.5" stroke="currentColor" stroke-width="1.5"/></svg>
+      ChangeSafety
+    </a>
+    <p>Maps a Git change, chooses its tests, and shows what a shorter CI run would miss.</p>
+  </div>
+  <div class="foot-cols">
+    <div>
+      <h2>Docs</h2>
+      <a href="../docs/index.html">Overview</a>
+      <a href="../docs/getting-started.html">Getting started</a>
+      <a href="../docs/test-selection.html">Test selection</a>
+      <a href="../docs/benchmark-method.html">Benchmarks</a>
+    </div>
+    <div>
+      <h2>Project</h2>
+      <a href="https://github.com/skandvj/changesafety">GitHub</a>
+      <a href="../docs/contributing.html">Contributing</a>
+      <a href="../docs/security.html">Security</a>
+      <a href="../docs/changelog.html">Changelog</a>
+    </div>
+    <div>
+      <h2>Use</h2>
+      <a href="../index.html#github-actions">GitHub Actions</a>
+      <a href="../docs/threat-model.html">Threat model</a>
+      <a href="../docs/architecture.html">How it works</a>
+    </div>
+  </div>
+  <div class="foot-base">
+    <span>Apache 2.0 · Built by Skand Vijay</span>
+    <span>Early software · Python 3.13 · macOS or Linux</span>
+  </div>
+</footer>
+  <script src="../assets/site.js"></script>
+</body>
+</html>

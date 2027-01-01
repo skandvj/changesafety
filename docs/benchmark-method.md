@@ -17,6 +17,15 @@ changes, so every module is affected. One warm-up, then the median of 5 runs
 | 1,000 | 6,994 | 65 ms | 3.1 ms | 541 ms | 49 ms |
 | 3,000 | 20,994 | 207 ms | 11 ms | 1,544 ms | 160 ms |
 
+<figure class="chart-card">
+  <figcaption>ChangeSafety full analysis · synthetic DAG</figcaption>
+  <div class="cmp">
+    <div class="cmp-line cs"><span>200 modules</span><b style="--w:12.6%"></b><em>194 ms</em></div>
+    <div class="cmp-line cs"><span>1,000 modules</span><b style="--w:35%"></b><em>541 ms</em></div>
+    <div class="cmp-line cs"><span>3,000 modules</span><b style="--w:100%"></b><em>1,544 ms</em></div>
+  </div>
+</figure>
+
 Three rebuilds per size gave one plan ID. Peak RSS of the whole benchmark
 process was 199 MB.
 
@@ -43,6 +52,22 @@ undeclared runtime dependency is missed without any gap.
 
 One greenhouse shadow run: 4 of 9 checks selected plus the full suite,
 756 ms total, 126-193 ms per task.
+
+<figure class="chart-card">
+  <figcaption>Greenhouse checks · one soil.py change</figcaption>
+  <div class="legend">
+    <span><i class="swatch full"></i>Typical CI · every check</span>
+    <span><i class="swatch cs"></i>ChangeSafety selected</span>
+  </div>
+  <div class="stack">
+    <div class="stack-row">
+      <strong>This change</strong>
+      <div class="stack-track"><i style="--w:44.4%"></i></div>
+      <em>4 / 9</em>
+      <span>5 skipped</span>
+    </div>
+  </div>
+</figure>
 
 ## Limitations
 

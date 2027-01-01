@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Overview · ChangeSafety</title>
+  <link rel="icon" href="../favicon.ico" sizes="any">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="home-top docs-top">
+    <a class="brand" href="../index.html">
+      <svg class="mark" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><rect x="14.5" y="13.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><path d="M9.5 7h5.2c1.4 0 2.3.9 2.3 2.3V13.5" stroke="currentColor" stroke-width="1.5"/></svg>
+      ChangeSafety
+    </a>
+    <div class="home-top-actions">
+      <a class="nav-github" href="https://github.com/skandvj/changesafety"
+         aria-label="ChangeSafety on GitHub">
+        <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.65 7.65 0 0 1 8 3.58c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+    </div>
+  </header>
+  <div class="docs">
+    <aside class="side"><button class="docs-menu" type="button" data-docs-menu aria-expanded="false">Browse docs</button>
+<div data-nav>
+<h2>Start</h2>
+<a href="index.html" aria-current="page">Overview</a>
+<a href="getting-started.html">Getting started</a>
+<a href="test-selection.html">Test selection</a>
+<a href="usage-recording.html">Recorded usage</a>
+<h2>Use ChangeSafety</h2>
+<a href="reference.html">Manifest</a>
+<a href="contracts.html">Approval and results</a>
+<a href="observability.html">Logs and CI</a>
+<a href="dashboard.html">Dashboard</a>
+<h2>Design</h2>
+<a href="architecture.html">How it works</a>
+<a href="graph-semantics.html">Dependency graph</a>
+<a href="invariants.html">Guarantees</a>
+<a href="adr/index.html">Design decisions</a>
+<h2>Project</h2>
+<a href="threat-model.html">Threat model</a>
+<a href="dependencies.html">Dependencies</a>
+<a href="benchmark-method.html">Benchmarks</a>
+<a href="alternatives.html">Alternatives</a>
+<a href="changelog.html">Changelog</a>
+<a href="contributing.html">Contributing</a>
+<a href="security.html">Security</a>
+</div></aside>
+    <main class="article" id="content">
+      <h1 id="overview">Overview</h1>
+<p>ChangeSafety maps what a Git change can affect, chooses the tests that change
+needs, and returns a verdict.</p>
+<p>It compares two commits, follows imports and declared dependencies, and
+explains each affected part with the path that connects it to the change.
+See <a href="graph-semantics.html">dependency graph</a>.
+After a full-suite <a href="test-selection.html">recording</a>, later runs can choose tests from that map.
+The default <a href="test-selection.html">shadow</a> mode still runs every test and reports what a skip would miss.
+Missing evidence never counts as a pass.</p>
+<p>Analysis reads <a href="https://git-scm.com/doc">Git</a> objects with <a href="https://docs.python.org/3/library/ast.html"><code>ast.parse</code></a>. It does not run the repository
+and does not send the source to a model.</p>
+<figure class="diag"><svg class="diag-svg" viewBox="0 0 336 482" width="336" height="482" role="img" aria-label="Diagram"><defs><marker id="d1-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0.6 L8 4 L0 7.4 Z" class="diag-arrow"/></marker></defs><g transform="translate(8.0 8.0)"><path class="diag-edge" d="M74.0 52.0 V81.0 H142.0 V110.0" marker-end="url(#d1-arrow)"/><path class="diag-edge" d="M142.0 144.0 V173.0 H142.0 V202.0" marker-end="url(#d1-arrow)"/><path class="diag-edge" d="M206.0 52.0 V66.0 H308.0 V188.0 H142.0 V202.0" marker-end="url(#d1-arrow)"/><path class="diag-edge" d="M142.0 236.0 V265.0 H142.0 V294.0" marker-end="url(#d1-arrow)"/><path class="diag-edge" d="M142.0 328.0 V357.0 H142.0 V386.0" marker-end="url(#d1-arrow)"/><g class="diag-node box"><rect x="18.0" y="18.0" width="112.0" height="34.0"/><text x="74.0" y="39.0">Two commits</text></g><g class="diag-node box"><rect x="86.0" y="110.0" width="112.0" height="34.0"/><text x="142.0" y="131.0">Impact map</text></g><g class="diag-node box"><rect x="85.5" y="202.0" width="113.0" height="34.0"/><text x="142.0" y="223.0">Choose tests</text></g><g class="diag-node store"><rect x="146.0" y="18.0" width="120.0" height="34.0"/><text x="206.0" y="39.0">Approval file</text></g><g class="diag-node box"><rect x="60.5" y="294.0" width="163.0" height="34.0"/><text x="142.0" y="315.0">Run approved checks</text></g><g class="diag-node box"><rect x="86.0" y="386.0" width="112.0" height="34.0"/><text x="142.0" y="407.0">Verdict</text></g></g></svg></figure>
+<h2 id="start-here"><span class="hnum">1</span> Start here</h2>
+<ol>
+<li><a href="getting-started.html">Getting started</a> — install the tool and check one change.</li>
+<li><a href="test-selection.html">Test selection</a> — how ChangeSafety chooses tests, and why the default still runs the full suite.</li>
+<li><a href="reference.html">Manifest</a> — the <code>changesafety.yaml</code> fields.</li>
+<li><a href="contracts.html">Approval and results</a> — the approval file, outcomes, and APIs.</li>
+</ol>
+<h2 id="how-a-check-works"><span class="hnum">2</span> How a check works</h2>
+<ol>
+<li><strong>Analyze.</strong> ChangeSafety reads the two commits. It does not run the repository.</li>
+<li><strong>Approve.</strong> You keep an approval file outside the repository. A change cannot quietly weaken its own required checks.</li>
+<li><strong>Run.</strong> Approved checks run against the new commit.</li>
+<li><strong>Decide.</strong> The verdict is pass, fail, or blocked. Unknown coverage is visible.</li>
+</ol>
+<p>The everyday command is:</p>
+<div class="term-static"><div class="term-bar"><span></span><span></span><span></span><em>changesafety check</em></div><pre class="term-body"><span class="prompt">$</span> <span class="cmd">changesafety check --approval ../approval.yaml</span>
+<span class="notice">notice: only committed content is analyzed; uncommitted changes are ignored.</span>
+<span class="notice">notice: trusting head c307d54e999b50a5e15b2d51b0ebfdbd07feb7c7</span>
+ChangeSafety
+  change   0b532a7962b6 → c307d54e999b
+  mode     <span class="mode">shadow</span>
+  plan     sha256:5217793ace093f81df472749e03bfee6a6852f162faaf4ac2dbb0263787aebee
+  run      run-5541434378524731b3ebccc00f10135b
+
+<span class="head">Changed (1)</span>
+  modified     src/greenhouse/soil.py
+
+<span class="head">Affected (3)</span>
+  irrigation, schedule, soil
+
+<span class="head">Checks (5)</span>
+  <span class="ok">SUCCESS</span>       irrigation-unit
+  <span class="ok">SUCCESS</span>       irrigation-integration
+  <span class="ok">SUCCESS</span>       schedule-unit
+  <span class="ok">SUCCESS</span>       soil-unit
+  <span class="ok">SUCCESS</span>       @full-suite
+
+<span class="note">Shadow: selected 4 of 9 checks; failures missed by selection: 0</span>
+
+<span class="note">Test selection (shadow): no earlier recording for this history</span>
+
+<span class="ok">PASS</span></pre></div>
+<p>That output is from the built-in greenhouse example: <code>src/greenhouse/soil.py</code> changed, and <code>schedule.py</code> and <code>irrigation.py</code> import it.</p>
+<h2 id="who-this-is-for"><span class="hnum">3</span> Who this is for</h2>
+<p>ChangeSafety is for maintainers who need to know what a change affects, and
+for CI owners who want to stop rerunning every test on every change.
+The same command works in a <a href="https://docs.github.com/actions">GitHub Actions</a> job and on a laptop. It is early
+software. <a href="https://docs.python.org/3.13/">Python</a> and <a href="https://docs.pytest.org/en/stable/">pytest</a> are the supported analysis and test path today.
+The graph and planner are language-neutral.</p>
+<h2 id="more"><span class="hnum">4</span> More</h2>
+<table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Pages</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Using ChangeSafety</td>
+<td><a href="reference.html">Manifest</a>, <a href="contracts.html">Approval and results</a>, <a href="observability.html">Logs and CI</a>, <a href="dashboard.html">Dashboard</a>, <a href="test-selection.html">Test selection</a></td>
+</tr>
+<tr>
+<td>Design</td>
+<td><a href="architecture.html">Architecture</a>, <a href="graph-semantics.html">Dependency graph</a>, <a href="invariants.html">Guarantees</a>, <a href="adr/index.html">Design decisions</a></td>
+</tr>
+<tr>
+<td>Trust</td>
+<td><a href="threat-model.html">Threat model</a>, <a href="dependencies.html">Dependencies</a></td>
+</tr>
+<tr>
+<td>Evaluation</td>
+<td><a href="benchmark-method.html">Benchmarks</a>, <a href="alternatives.html">Alternatives</a></td>
+</tr>
+</tbody>
+</table>
+      <nav class="pager">
+<a class="next" href="getting-started.html"><span>Next</span>Getting started</a>
+</nav>
+    </main>
+    <aside class="toc"><h2>On this page</h2>
+<a href="#start-here" class="top"><span>1</span>Start here</a>
+<a href="#how-a-check-works" class="top"><span>2</span>How a check works</a>
+<a href="#who-this-is-for" class="top"><span>3</span>Who this is for</a>
+<a href="#more" class="top"><span>4</span>More</a></aside>
+  </div>
+  <footer class="foot">
+  <div class="foot-brand">
+    <a class="brand" href="../index.html">
+      <svg class="mark" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><rect x="14.5" y="13.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><path d="M9.5 7h5.2c1.4 0 2.3.9 2.3 2.3V13.5" stroke="currentColor" stroke-width="1.5"/></svg>
+      ChangeSafety
+    </a>
+    <p>Maps a Git change, chooses its tests, and shows what a shorter CI run would miss.</p>
+  </div>
+  <div class="foot-cols">
+    <div>
+      <h2>Docs</h2>
+      <a href="../docs/index.html">Overview</a>
+      <a href="../docs/getting-started.html">Getting started</a>
+      <a href="../docs/test-selection.html">Test selection</a>
+      <a href="../docs/benchmark-method.html">Benchmarks</a>
+    </div>
+    <div>
+      <h2>Project</h2>
+      <a href="https://github.com/skandvj/changesafety">GitHub</a>
+      <a href="../docs/contributing.html">Contributing</a>
+      <a href="../docs/security.html">Security</a>
+      <a href="../docs/changelog.html">Changelog</a>
+    </div>
+    <div>
+      <h2>Use</h2>
+      <a href="../index.html#github-actions">GitHub Actions</a>
+      <a href="../docs/threat-model.html">Threat model</a>
+      <a href="../docs/architecture.html">How it works</a>
+    </div>
+  </div>
+  <div class="foot-base">
+    <span>Apache 2.0 · Built by Skand Vijay</span>
+    <span>Early software · Python 3.13 · macOS or Linux</span>
+  </div>
+</footer>
+  <script src="../assets/site.js"></script>
+</body>
+</html>

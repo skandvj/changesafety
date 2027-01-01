@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Manifest · ChangeSafety</title>
+  <link rel="icon" href="../favicon.ico" sizes="any">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="home-top docs-top">
+    <a class="brand" href="../index.html">
+      <svg class="mark" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><rect x="14.5" y="13.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><path d="M9.5 7h5.2c1.4 0 2.3.9 2.3 2.3V13.5" stroke="currentColor" stroke-width="1.5"/></svg>
+      ChangeSafety
+    </a>
+    <div class="home-top-actions">
+      <a class="nav-github" href="https://github.com/skandvj/changesafety"
+         aria-label="ChangeSafety on GitHub">
+        <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.65 7.65 0 0 1 8 3.58c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+    </div>
+  </header>
+  <div class="docs">
+    <aside class="side"><button class="docs-menu" type="button" data-docs-menu aria-expanded="false">Browse docs</button>
+<div data-nav>
+<h2>Start</h2>
+<a href="index.html">Overview</a>
+<a href="getting-started.html">Getting started</a>
+<a href="test-selection.html">Test selection</a>
+<a href="usage-recording.html">Recorded usage</a>
+<h2>Use ChangeSafety</h2>
+<a href="reference.html" aria-current="page">Manifest</a>
+<a href="contracts.html">Approval and results</a>
+<a href="observability.html">Logs and CI</a>
+<a href="dashboard.html">Dashboard</a>
+<h2>Design</h2>
+<a href="architecture.html">How it works</a>
+<a href="graph-semantics.html">Dependency graph</a>
+<a href="invariants.html">Guarantees</a>
+<a href="adr/index.html">Design decisions</a>
+<h2>Project</h2>
+<a href="threat-model.html">Threat model</a>
+<a href="dependencies.html">Dependencies</a>
+<a href="benchmark-method.html">Benchmarks</a>
+<a href="alternatives.html">Alternatives</a>
+<a href="changelog.html">Changelog</a>
+<a href="contributing.html">Contributing</a>
+<a href="security.html">Security</a>
+</div></aside>
+    <main class="article" id="content">
+      <h1 id="reference">Reference</h1>
+<h2 id="manifest"><span class="hnum">1</span> Manifest</h2>
+<p><code>changesafety.yaml</code> must exist in both commits. Start from
+<code>examples/minimal/changesafety.yaml</code>; a larger example is
+<code>examples/synthetic_python_repo/changesafety.yaml</code>. Unknown fields, duplicate
+keys or entries, YAML anchors, aliases, and tags are rejected.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Required</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>version</code></td>
+<td>yes</td>
+<td><code>1</code> or <code>2</code></td>
+</tr>
+<tr>
+<td><code>python_roots</code></td>
+<td>v1</td>
+<td>Non-overlapping source directories; <code>.</code> is the repository root. pytest imports from them first</td>
+</tr>
+<tr>
+<td><code>components.&lt;id&gt;.paths</code>, <code>.checks</code></td>
+<td>yes</td>
+<td>Owned paths and mapped check IDs. Either list may be empty</td>
+</tr>
+<tr>
+<td><code>checks.&lt;id&gt;</code></td>
+<td>yes</td>
+<td><code>executor</code>, <code>args</code>, <code>inputs</code>, <code>timeout_seconds</code>, <code>required</code>; optional <code>depends_on</code>, <code>label</code></td>
+</tr>
+<tr>
+<td><code>external_imports</code></td>
+<td>no</td>
+<td>Third-party import names or dotted prefixes</td>
+</tr>
+<tr>
+<td><code>ignored_paths</code></td>
+<td>no</td>
+<td>Ignore requests. Honored only for documentation approved in <code>ignored_docs</code></td>
+</tr>
+<tr>
+<td><code>shared_inputs</code></td>
+<td>no</td>
+<td>List of <code>{paths, checks}</code>; omitting <code>checks</code> means all checks</td>
+</tr>
+<tr>
+<td><code>component_dependencies</code></td>
+<td>no</td>
+<td>List of <code>{dependent, target}</code></td>
+</tr>
+<tr>
+<td><code>full_suite</code></td>
+<td>no</td>
+<td><code>executor</code>, <code>args</code>, <code>inputs</code>, <code>timeout_seconds</code>, optional <code>covers_checks</code></td>
+</tr>
+<tr>
+<td><code>policy</code></td>
+<td>no</td>
+<td>String map. Recorded but has no effect on behavior</td>
+</tr>
+</tbody>
+</table>
+<p>A path may belong to several components. Analysis only records check arguments;
+<code>verify</code> runs them after approval.</p>
+<h3 id="version-2"><span class="hnum">1.1</span> Version 2</h3>
+<p><code>python_roots</code> and <code>external_imports</code> move to
+<code>analyzers.&lt;name&gt;.{roots, external_imports}</code>. See <code>examples/polyglot_repo</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>artifacts</code></td>
+<td>Ordered rules <code>{paths, type?, language?, coverage?: declared}</code>; first match wins</td>
+</tr>
+<tr>
+<td><code>artifact_dependencies</code></td>
+<td><code>{dependent, target, relation?}</code> with exact paths</td>
+</tr>
+<tr>
+<td><code>checks.&lt;id&gt;.environment</code></td>
+<td>Declared requirements</td>
+</tr>
+</tbody>
+</table>
+<h3 id="globs"><span class="hnum">1.2</span> Globs</h3>
+<p>Matching is case-sensitive against the whole path. <code>*</code> and <code>?</code> stay inside one
+segment. <code>**</code> as a whole segment matches zero or more segments, except that a
+trailing <code>dir/**</code> matches only what is below <code>dir</code>. Brackets, braces, <code>!</code>, and
+backslashes are rejected.</p>
+<h2 id="report-changesafetyanalysisv1"><span class="hnum">2</span> Report (<code>changesafety.analysis/v1</code>)</h2>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>verdict</code></td>
+<td>Always <code>NO_VERDICT</code></td>
+</tr>
+<tr>
+<td><code>analyzer</code></td>
+<td>Version, Python minor version, limits</td>
+</tr>
+<tr>
+<td><code>repository</code></td>
+<td>Root commits reachable from head; whether the clone is shallow</td>
+</tr>
+<tr>
+<td><code>comparison</code></td>
+<td>Mode, and for each side the commit, manifest and graph digests, counts</td>
+</tr>
+<tr>
+<td><code>changed_files</code></td>
+<td>Status, object IDs, owners, matched inputs, ignore request</td>
+</tr>
+<tr>
+<td><code>manifest_changes</code></td>
+<td>Added, removed, and modified entries with old and new values</td>
+</tr>
+<tr>
+<td><code>edge_changes</code></td>
+<td>Module dependencies added or removed</td>
+</tr>
+<tr>
+<td><code>affected_modules</code>, <code>affected_components</code></td>
+<td>Distance, seed, and explanation path with source evidence</td>
+</tr>
+<tr>
+<td><code>proposed_checks</code></td>
+<td>Checks implicated by the change, with reasons and per-side definitions</td>
+</tr>
+<tr>
+<td><code>coverage</code></td>
+<td><code>UNKNOWN</code> or <code>NO_GAPS_DETECTED</code>, plus every gap</td>
+</tr>
+<tr>
+<td><code>limitations</code></td>
+<td>Fixed statements about what analysis cannot see</td>
+</tr>
+<tr>
+<td><code>report_digest</code></td>
+<td>SHA-256 of the canonical JSON of all fields above</td>
+</tr>
+<tr>
+<td><code>graphs</code></td>
+<td>Optional, includes the artifact inventory; excluded from <code>report_digest</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>sides</code> and <code>present_in</code> say whether a fact holds in <code>base</code>, <code>head</code>, or both.</p>
+<h3 id="proposed-check-reasons"><span class="hnum">2.1</span> Proposed check reasons</h3>
+<p><code>component_affected</code>, <code>input_changed</code>, <code>shared_input_changed</code>,
+<code>definition_changed</code>, <code>prerequisite_of</code>.</p>
+<h3 id="gap-kinds"><span class="hnum">2.2</span> Gap kinds</h3>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Cause</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>unresolved_import</code></td>
+<td>Import is not local, stdlib, or declared external</td>
+</tr>
+<tr>
+<td><code>ambiguous_module</code>, <code>ambiguous_import</code></td>
+<td>A module name has conflicting definitions</td>
+</tr>
+<tr>
+<td><code>invalid_relative_import</code></td>
+<td>Relative import leaves the top-level package</td>
+</tr>
+<tr>
+<td><code>unimportable_path</code></td>
+<td>File path is not a valid module name</td>
+</tr>
+<tr>
+<td><code>dynamic_import</code></td>
+<td>A listed dynamic mechanism is used</td>
+</tr>
+<tr>
+<td><code>parse_error</code>, <code>oversized_source</code></td>
+<td>Source could not be parsed</td>
+</tr>
+<tr>
+<td><code>symlink</code>, <code>gitlink</code>, <code>unsupported_mode</code></td>
+<td>Irregular entry in source roots, or changed elsewhere</td>
+</tr>
+<tr>
+<td><code>unowned_path</code></td>
+<td>Changed file has no component, check input, or shared input</td>
+</tr>
+<tr>
+<td><code>component_without_checks</code></td>
+<td>An affected component maps no checks</td>
+</tr>
+<tr>
+<td><code>global_manifest_change</code></td>
+<td><code>python_roots</code>, <code>external_imports</code>, or <code>shared_inputs</code> changed</td>
+</tr>
+<tr>
+<td><code>empty_source_root</code></td>
+<td>A configured root holds no Python files</td>
+</tr>
+<tr>
+<td><code>unsupported_artifact</code></td>
+<td>(v2) No analyzer or declared coverage</td>
+</tr>
+<tr>
+<td><code>dangling_dependency</code></td>
+<td>(v2) A declared endpoint is absent</td>
+</tr>
+</tbody>
+</table>
+      <nav class="pager">
+<a href="usage-recording.html"><span>Previous</span>Recorded usage</a>
+<a class="next" href="contracts.html"><span>Next</span>Approval and results</a>
+</nav>
+    </main>
+    <aside class="toc"><h2>On this page</h2>
+<a href="#manifest" class="top"><span>1</span>Manifest</a>
+<a href="#version-2" class="sub"><span>1.1</span>Version 2</a>
+<a href="#globs" class="sub"><span>1.2</span>Globs</a>
+<a href="#report-changesafetyanalysisv1" class="top"><span>2</span>Report (changesafety.analysis/v1)</a>
+<a href="#proposed-check-reasons" class="sub"><span>2.1</span>Proposed check reasons</a>
+<a href="#gap-kinds" class="sub"><span>2.2</span>Gap kinds</a></aside>
+  </div>
+  <footer class="foot">
+  <div class="foot-brand">
+    <a class="brand" href="../index.html">
+      <svg class="mark" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><rect x="14.5" y="13.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><path d="M9.5 7h5.2c1.4 0 2.3.9 2.3 2.3V13.5" stroke="currentColor" stroke-width="1.5"/></svg>
+      ChangeSafety
+    </a>
+    <p>Maps a Git change, chooses its tests, and shows what a shorter CI run would miss.</p>
+  </div>
+  <div class="foot-cols">
+    <div>
+      <h2>Docs</h2>
+      <a href="../docs/index.html">Overview</a>
+      <a href="../docs/getting-started.html">Getting started</a>
+      <a href="../docs/test-selection.html">Test selection</a>
+      <a href="../docs/benchmark-method.html">Benchmarks</a>
+    </div>
+    <div>
+      <h2>Project</h2>
+      <a href="https://github.com/skandvj/changesafety">GitHub</a>
+      <a href="../docs/contributing.html">Contributing</a>
+      <a href="../docs/security.html">Security</a>
+      <a href="../docs/changelog.html">Changelog</a>
+    </div>
+    <div>
+      <h2>Use</h2>
+      <a href="../index.html#github-actions">GitHub Actions</a>
+      <a href="../docs/threat-model.html">Threat model</a>
+      <a href="../docs/architecture.html">How it works</a>
+    </div>
+  </div>
+  <div class="foot-base">
+    <span>Apache 2.0 · Built by Skand Vijay</span>
+    <span>Early software · Python 3.13 · macOS or Linux</span>
+  </div>
+</footer>
+  <script src="../assets/site.js"></script>
+</body>
+</html>

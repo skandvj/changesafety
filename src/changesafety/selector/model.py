@@ -301,7 +301,7 @@ def sig(n, ann):
 
 
 class Func:
-    __slots__ = ("q", "name", "cls", "body", "sig", "deco", "decos", "refs", "hrefs", "params", "lines", "cached", "stub", "auto", "fname", "ann", "locs")
+    __slots__ = ("q", "name", "cls", "body", "sig", "deco", "decos", "refs", "hrefs", "params", "lines", "cached", "stub", "auto", "fname", "ann", "locs", "fscope")
 
 
 class Cls:
@@ -501,7 +501,7 @@ class Module:
         f.params = [x.arg for x in args + n.args.kwonlyargs]
         f.lines = (min([n.lineno] + [d.lineno for d in n.decorator_list]), n.end_lineno)
         f.cached = any(w in d.lower() for d in f.decos for w in CACHE_WORDS)
-        f.auto, f.fname = False, n.name
+        f.auto, f.fname, f.fscope = False, n.name, "function"
         for d in n.decorator_list:
             if isinstance(d, ast.Call):
                 for kw in d.keywords:
@@ -509,6 +509,8 @@ class Module:
                         f.auto = True
                     if kw.arg == "name" and isinstance(kw.value, ast.Constant) and isinstance(kw.value.value, str):
                         f.fname = kw.value.value
+                    if kw.arg == "scope" and isinstance(kw.value, ast.Constant) and isinstance(kw.value.value, str):
+                        f.fscope = kw.value.value
         f.stub = all(isinstance(x, ast.Pass) or (isinstance(x, ast.Expr) and isinstance(x.value, ast.Constant)) for x in body)
         f.refs, f.hrefs = f.refs.freeze(), f.hrefs.freeze()
         old = self.funcs.get(q)
@@ -520,6 +522,8 @@ class Module:
             f.cached |= old.cached
             f.ann = h(old.ann, f.ann) if f.ann else ""
             f.auto |= old.auto
+            if old.fscope != "function":
+                f.fscope = old.fscope
             f.stub = f.stub and old.stub
             f.lines = (old.lines[0], f.lines[1])
         self.funcs[q] = f

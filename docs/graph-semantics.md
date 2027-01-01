@@ -3,6 +3,56 @@
 **A depends on B** means a change to B may affect A. Edges are stored as
 `source` (A) -> `target` (B).
 
+```mermaid
+flowchart LR
+  B[B changed] --> A[A depends on B]
+  A --> C[C depends on A]
+```
+
+<figure class="dag-walk">
+  <figcaption>Same rule on the greenhouse example</figcaption>
+  <ol>
+    <li>
+      <span>01</span>
+      <div>
+        <strong>Edges come from imports</strong>
+        <p><code>schedule.py</code> imports <code>soil.py</code>. <code>irrigation.py</code> imports <code>schedule.py</code>.</p>
+      </div>
+    </li>
+    <li>
+      <span>02</span>
+      <div>
+        <strong>Impact walks backward</strong>
+        <p>A change to <code>soil.py</code> reaches schedule, then irrigation. Units and alerts stay out.</p>
+        <div class="dag-chain">
+          <b class="hit">soil.py</b>
+          <i>imported by</i>
+          <b class="hit">schedule.py</b>
+          <i>imported by</i>
+          <b class="hit">irrigation.py</b>
+          <b class="off">units.py</b>
+          <b class="off">alerts.py</b>
+        </div>
+      </div>
+    </li>
+    <li>
+      <span>03</span>
+      <div>
+        <strong>Checks follow affected components</strong>
+        <p>The planner selects checks for soil, schedule, and irrigation. Other checks stay off the change path.</p>
+        <div class="dag-picks">
+          <span class="on">soil-unit</span>
+          <span class="on">schedule-unit</span>
+          <span class="on">irrigation-unit</span>
+          <span class="on">irrigation-integration</span>
+          <span class="off">units-unit</span>
+          <span class="off">alerts-unit</span>
+        </div>
+      </div>
+    </li>
+  </ol>
+</figure>
+
 ## Relationship families
 
 | Family | Example | Where | Propagates impact |

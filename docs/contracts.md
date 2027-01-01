@@ -33,6 +33,23 @@ edges are declared in the manifest.
 
 Generate a draft with `changesafety approval-template`.
 
+```terminal
+$ changesafety approval-template --repo /path/to/repo > /tmp/approval.yaml
+$ head -n 12 /tmp/approval.yaml
+version: 1
+policy_version: draft-1
+root_commits:
+- 0b532a7962b615212117f1222d38232adcdf81a3
+trust: attested
+mode: shadow
+test_selection: shadow
+checks:
+  alerts-unit: sha256:3d921f0c5844a725a1e73dee35b07d3da495e5bca97fc28497586c89788e048a
+  irrigation-integration: sha256:dafff780cdc910bf1aba88156f3f6bd08320f26ad34af7023abee83e657e42a4
+```
+
+Review that file before you use it. Keep it outside the repository.
+
 | Key | Meaning |
 |---|---|
 | `policy_version`, `root_commits`, `checks` | Required identity and approved digests |

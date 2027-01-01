@@ -18,6 +18,24 @@ changesafety summary RUN_ID --repo REPO
 changesafety summary RUN_ID --coordinator http://127.0.0.1:8765 --wait 600
 ```
 
+A local summary looks like this:
+
+```terminal
+$ changesafety summary run-4939c8310b7546e1abc9902ca2cf4540 --repo /path/to/repo
+Run run-4939c8310b7546e1abc9902ca2cf4540
+State: FINISHED   Verdict: PASS   Elapsed: 1127 ms
+Progress: 5/5 tasks (SUCCESS 5)
+Execution: p50 210 ms, max 217 ms, total 1025 ms
+Attempts: 5   Retries: 0   Expired leases: 0   Rejected results: 0
+Coverage gaps: 0   Policy violations: 0
+
+  SUCCESS       irrigation-unit 210 ms
+  SUCCESS       irrigation-integration 189 ms
+  SUCCESS       schedule-unit 193 ms
+  SUCCESS       soil-unit 216 ms
+  SUCCESS       @full-suite 217 ms
+```
+
 The second form reads `CHANGESAFETY_API_TOKEN` and prints progress while it
 waits. The summary shows progress, queue wait, execution time, retries,
 expired leases, rejected results, coverage gaps, and failed fault experiments.

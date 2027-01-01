@@ -188,18 +188,70 @@ class Selection:
                 self.add(v, f"{cid} did not finish")
             if f is not None and is_fixture(f):
                 self.fixture_users(p, f, unseen_only=True)
+        if f is not None and is_fixture(f):
+            self.fixture_users(p, f)
         if f is None:
             return
         if any(not plain(d) for d in f.decos) and self.o["deco_users"]:
             self.registry(p, f.decos)
         if f.cls and f.name in CTORS:
             self.push("n", p, f.cls)
-        if (self.o["cache"] and (f.cached or self.memo(p, f))) or p in self.ix.fresh:
+        aliases = self.cache_aliases(p, f)
+        if (self.o["cache"] and (f.cached or self.memo(p, f) or aliases)) or p in self.ix.fresh:
             self.callers(p, f)
+            for a, name in aliases:
+                self.push("n", a, name)
         elif self.o["cache"] and self.rec.use.get(cid):
             for a, g in self.feeders(p, f):
                 self.push("f", a, g)
             self.cache_parents(p, f)
+        self.deco_targets(p, f)
+
+    def cache_aliases(self, p, f):
+        """Module-level names bound to a cached wrapper of this function."""
+        tab = self.ix.__dict__.setdefault("_calias", {})
+        key = (p, f.q)
+        if key in tab:
+            return tab[key]
+        out = []
+        words = ("cache", "memo", "lru")
+        for a, m in self.ix.mods.items():
+            for st in m.stmts.values():
+                if st.scope or not st.binds:
+                    continue
+                blob = " ".join(st.refs.paths | st.refs.names).lower()
+                if not any(w in blob for w in words):
+                    continue
+                hit = False
+                for d in st.refs.paths:
+                    r, rest = self.ix.chain(a, d)
+                    if r and r[0] == "sym" and r[1] == p:
+                        q = r[2] + ("." + ".".join(rest) if rest else "")
+                        if q in (f.q, f.name) or r[2] in (f.q, f.name):
+                            hit = True
+                for n in st.refs.names:
+                    r = self.ix.resolve(a, n)
+                    if r and r[0] == "sym" and r[1] == p and r[2] in (f.q, f.name):
+                        hit = True
+                if hit:
+                    for b in st.binds:
+                        out.append((a, b))
+        tab[key] = out
+        return out
+
+    def deco_targets(self, p, f):
+        """Functions decorated with this function change when the decorator body changes."""
+        names = {f.name, f.q, f.q.rsplit(".", 1)[-1]}
+        for a, m in self.ix.mods.items():
+            for g in m.funcs.values():
+                for d in g.decos:
+                    last = d.rsplit(".", 1)[-1]
+                    if last not in names and d not in names:
+                        continue
+                    r, _ = self.ix.chain(a, d)
+                    if r and r[0] == "sym" and (r[1] != p or r[2] not in (f.q, f.name)):
+                        continue
+                    self.push("f", a, g.q)
 
     def feeders(self, p, f):
         """Functions that store this function's result in state shared between tests."""
@@ -231,6 +283,8 @@ class Selection:
 
     def memo(self, p, f):
         if f.refs.glob:
+            return True
+        if self.cache_aliases(p, f):
             return True
         m = self.ix.mods[p]
         defs = self.ix.defs.get(p, ())
@@ -328,6 +382,50 @@ class Selection:
                 else:
                     todo.append((who[1], who[2]))
         return out
+
+    def cached_reads(self, p):
+        """Later tests may reuse a file that only the first reader opened."""
+        readers = self.rec.reads.get(p, 0)
+        if not readers:
+            return
+        d = os.path.dirname(p)
+        pkg = set()
+        while d:
+            mods = [f for f in self.rec.fileuse if f.startswith(d + "/") and f.endswith(".py")]
+            if mods:
+                pkg.update(mods)
+                break
+            d = os.path.dirname(d)
+        ran = set()
+        for cid, u in self.rec.use.items():
+            if not (u & readers) or "::" not in cid:
+                continue
+            f = cid.split("::", 1)[0]
+            if f in self.rec.byfile:
+                continue
+            if pkg and f not in pkg:
+                continue
+            if len(self.rec.names(u)) > self.o["common"] and not pkg:
+                continue
+            ran.add(cid)
+        extra = 0
+        for cid in ran:
+            extra |= self.rec.use.get(cid, 0)
+        if extra:
+            self.add(extra, f"reused cached read of {p}")
+
+    def inspected(self, p, q):
+        """Signature and decorator changes show up in tests that inspect the public API."""
+        f = self.func(p, q)
+        names = {q, q.rsplit(".", 1)[-1]}
+        if f is not None:
+            names.add(f.name)
+        for t, b in self.rec.byfile.items():
+            src = self.ix.src.get(t) or self.ix.recorded.get(t) or b""
+            if b"inspect.signature" in src or b"__all__" in src:
+                self.add(b, f"inspects API after {p}::{q}")
+            elif any(n.encode() in src for n in names if len(n) > 3):
+                self.add(b, f"names {q}")
 
     def mention_users(self, p):
         """Tests whose files name this module, including dynamic imports."""
@@ -469,6 +567,11 @@ class Selection:
             self.add(own, f"side effect in {p}")
             for q in self.ix.rdeps.get(p, ()):
                 self.add(self.scope_users(q), f"imports {p}")
+            return
+        # Import-time registration stays in the process. Later tests can see it
+        # even when they did not run the module again.
+        if p in self.rec.loaded:
+            self.everything(f"import-time side effect in {p}")
             return
         hit = False
         if st is not None and not wide:
@@ -662,6 +765,7 @@ class Selection:
         self.cause = p
         r = self.rec
         self.add(r.reads.get(p, 0), "read file")
+        self.cached_reads(p)
         for mod, line in r.imp.get("r:" + p, ()):
             self.push("at", mod, line)
         if p in r.glob_reads:
@@ -717,6 +821,8 @@ class Selection:
                         self.unrun(p, a)
                     if test and a.sig != b.sig:
                         self.add(r.inst.get(cid, 0), f"signature of {q}")
+                    if a.sig != b.sig or a.deco != b.deco:
+                        self.inspected(p, q)
                 if a.deco != b.deco:
                     self.push("h", p, q)
                     self.registry(p, b.decos)
@@ -733,6 +839,7 @@ class Selection:
                 if a.head != b.head:
                     self.push("c", p, q)
                     self.registry(p, b.decos)
+                    self.inspected(p, q)
                 if a.fields != b.fields and self.o["fields"] and self.opaque(p, q):
                     self.push("c", p, q)
             elif a:
@@ -787,22 +894,23 @@ class Selection:
         return False
 
     def smoke(self, p):
-        """Make sure one test still imports module p, so a module that no longer loads is noticed."""
+        """A module that may fail to import can stop collection of every test that needs it."""
         self.add(self.mention_users(p), f"names {p}")
         seen, todo = {p}, deque([p])
+        hit = 0
         while todo:
             q = todo.popleft()
-            u = self.scope_users(q) or self.rec.fileuse.get(q, 0)
+            u = self.scope_users(q) or self.rec.fileuse.get(q, 0) or self.reach_users(q)
             if u:
-                if not u & self.mask:
-                    self.cause = p
-                    self.add(((u & self.rec.passed) or u).first(), "checks that the module still loads")
-                return
+                self.cause = p
+                self.add(u, f"imports {p} and may fail to load")
+                hit = 1
             for x in sorted(self.ix.rdeps.get(q, ())):
                 if x not in seen:
                     seen.add(x)
                     todo.append(x)
-        self.everything(f"{p} may fail to load and no test recorded using it")
+        if not hit and not (self.mask & self.rec.all):
+            self.everything(f"{p} may fail to load and no test recorded using it")
 
     def deleted(self, p, A):
         self.add(self.rec.fileuse.get(p, 0), "module deleted")
@@ -837,6 +945,11 @@ class Selection:
     def fixture_users(self, p, f, unseen_only=False):
         if f.auto and not unseen_only:
             self.add(self.scope_users(p) or self.rec.all, f"autouse fixture {f.fname}")
+            return
+        # Session and module fixtures keep state in the process. Later tests can
+        # fail even when they never requested the fixture.
+        if not unseen_only and getattr(f, "fscope", "function") in ("session", "module", "package", "class"):
+            self.add(self.scope_users(p) or self.rec.all, f"{f.fscope} fixture {f.fname}")
             return
         d = os.path.dirname(p) if is_conf(p) else None
         for a, q in self.ix.params.get(f.fname, ()):
@@ -967,9 +1080,20 @@ class Selection:
                     if u & (base if mode == "hop" else self.mask) and dst & ~self.mask:
                         self.add(dst, f"reuses output of {src}")
                         changed = mode != "hop"
-        if self.o["spawn"] and (self.mask or any(p.endswith(".py") for p in self.changes)):
+        py = any(p.endswith(".py") for p in self.changes)
+        if self.o["spawn"] and (self.mask or py):
             for o, u in r.opaque.items():
                 self.add(u, f"spawns {o}")
+        if py:
+            # Child processes killed by the test often leave no recording.
+            self.add(r.spawn, "spawned a child process")
+            # A test that failed while recording has an incomplete trace.
+            self.add(r.failed, "failed while recording")
+        if self.mask:
+            # A failing test can leak objects whose destructor fails a later test.
+            for cid, u in r.use.items():
+                if cid.endswith(".__del__"):
+                    self.add(u, f"ran {cid}")
         return self.mask
 
 

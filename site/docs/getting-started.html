@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Getting started · ChangeSafety</title>
+  <link rel="icon" href="../favicon.ico" sizes="any">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="home-top docs-top">
+    <a class="brand" href="../index.html">
+      <svg class="mark" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><rect x="14.5" y="13.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><path d="M9.5 7h5.2c1.4 0 2.3.9 2.3 2.3V13.5" stroke="currentColor" stroke-width="1.5"/></svg>
+      ChangeSafety
+    </a>
+    <div class="home-top-actions">
+      <a class="nav-github" href="https://github.com/skandvj/changesafety"
+         aria-label="ChangeSafety on GitHub">
+        <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.65 7.65 0 0 1 8 3.58c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+    </div>
+  </header>
+  <div class="docs">
+    <aside class="side"><button class="docs-menu" type="button" data-docs-menu aria-expanded="false">Browse docs</button>
+<div data-nav>
+<h2>Start</h2>
+<a href="index.html">Overview</a>
+<a href="getting-started.html" aria-current="page">Getting started</a>
+<a href="test-selection.html">Test selection</a>
+<a href="usage-recording.html">Recorded usage</a>
+<h2>Use ChangeSafety</h2>
+<a href="reference.html">Manifest</a>
+<a href="contracts.html">Approval and results</a>
+<a href="observability.html">Logs and CI</a>
+<a href="dashboard.html">Dashboard</a>
+<h2>Design</h2>
+<a href="architecture.html">How it works</a>
+<a href="graph-semantics.html">Dependency graph</a>
+<a href="invariants.html">Guarantees</a>
+<a href="adr/index.html">Design decisions</a>
+<h2>Project</h2>
+<a href="threat-model.html">Threat model</a>
+<a href="dependencies.html">Dependencies</a>
+<a href="benchmark-method.html">Benchmarks</a>
+<a href="alternatives.html">Alternatives</a>
+<a href="changelog.html">Changelog</a>
+<a href="contributing.html">Contributing</a>
+<a href="security.html">Security</a>
+</div></aside>
+    <main class="article" id="content">
+      <h1 id="getting-started">Getting started</h1>
+<p>This page gets you from a clone to a first verdict.</p>
+<figure class="diag"><svg class="diag-svg" viewBox="0 0 771 86" width="771" height="86" role="img" aria-label="Diagram"><defs><marker id="d2-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0.6 L8 4 L0 7.4 Z" class="diag-arrow"/></marker></defs><g transform="translate(8.0 8.0)"><path class="diag-edge" d="M130.0 35.0 H159.0 V35.0 H188.0" marker-end="url(#d2-arrow)"/><path class="diag-edge" d="M323.0 35.0 H352.0 V35.0 H381.0" marker-end="url(#d2-arrow)"/><path class="diag-edge" d="M537.0 35.0 H566.0 V35.0 H595.0" marker-end="url(#d2-arrow)"/><g class="diag-node box"><rect x="18.0" y="18.0" width="112.0" height="34.0"/><text x="74.0" y="39.0">Install</text></g><g class="diag-node box"><rect x="188.0" y="18.0" width="135.0" height="34.0"/><text x="255.5" y="39.0">Run the example</text></g><g class="diag-node box"><rect x="381.0" y="18.0" width="156.0" height="34.0"/><text x="459.0" y="39.0">Check a repository</text></g><g class="diag-node box"><rect x="595.0" y="18.0" width="142.0" height="34.0"/><text x="666.0" y="39.0">Read the verdict</text></g></g></svg></figure>
+<p>ChangeSafety needs <a href="https://docs.python.org/3.13/">Python 3.13</a>, <a href="https://git-scm.com/doc">Git</a> 2.45 or newer, and macOS or Linux. It is
+installed from source. It is not on PyPI yet.</p>
+<h2 id="1-install">1. Install</h2>
+<div class="term-static"><div class="term-bar"><span></span><span></span><span></span><em>git clone</em></div><pre class="term-body"><span class="prompt">$</span> <span class="cmd">git clone https://github.com/skandvj/changesafety.git</span>
+<span class="prompt">$</span> <span class="cmd">cd changesafety</span>
+<span class="prompt">$</span> <span class="cmd">python3.13 -m venv .venv</span>
+<span class="prompt">$</span> <span class="cmd">. .venv/bin/activate</span>
+<span class="prompt">$</span> <span class="cmd">pip install -r requirements-dev.lock</span>
+<span class="prompt">$</span> <span class="cmd">pip install --no-build-isolation --no-deps -e .</span></pre></div>
+<h2 id="2-run-the-built-in-example">2. Run the built-in example</h2>
+<div class="term-static"><div class="term-bar"><span></span><span></span><span></span><em>python examples/quickstart.py</em></div><pre class="term-body"><span class="prompt">$</span> <span class="cmd">python examples/quickstart.py</span></pre></div>
+<p>This creates a throwaway repository, analyzes one change, writes an approval
+file, runs the checks, and prints the verdict. It takes a few seconds.</p>
+<p>To see a passing run and a failing run:</p>
+<div class="term-static"><div class="term-bar"><span></span><span></span><span></span><em>python examples/shadow_ci.py</em></div><pre class="term-body"><span class="prompt">$</span> <span class="cmd">python examples/shadow_ci.py /tmp/cs-evidence</span>
+<span class="prompt">$</span> <span class="cmd">python examples/shadow_ci.py /tmp/cs-evidence-bad --break</span></pre></div>
+<h2 id="3-check-a-real-repository">3. Check a real repository</h2>
+<p>Commit <code>changesafety.yaml</code> in both revisions you want to compare. Start from
+<a href="https://github.com/skandvj/changesafety/blob/main/examples/minimal/changesafety.yaml"><code>examples/minimal/changesafety.yaml</code></a>.
+The <a href="reference.html">manifest reference</a> lists every field.</p>
+<p>Keep the <a href="contracts.html">approval file</a> outside the repository:</p>
+<div class="term-static"><div class="term-bar"><span></span><span></span><span></span><em>changesafety approval-template</em></div><pre class="term-body"><span class="prompt">$</span> <span class="cmd">changesafety approval-template --repo /path/to/repo &gt; /tmp/approval.yaml</span></pre></div>
+<p>Review that file before you use it. Then run:</p>
+<div class="term-static"><div class="term-bar"><span></span><span></span><span></span><em>changesafety check</em></div><pre class="term-body"><span class="prompt">$</span> <span class="cmd">changesafety check --repo /path/to/repo --approval /tmp/approval.yaml</span></pre></div>
+<p><code>check</code> compares <code>HEAD~1</code> with <code>HEAD</code> unless you pass <code>--base</code> and <code>--head</code>.
+It prints the changed files, the affected parts, the checks that ran, and the
+verdict. Add <code>--verbose</code> for the full report, or <code>--json</code> for scripts.</p>
+<p>A passing run from the built-in example looks like this:</p>
+<div class="term-static"><div class="term-bar"><span></span><span></span><span></span><em>changesafety check</em></div><pre class="term-body"><span class="prompt">$</span> <span class="cmd">changesafety check --repo /path/to/repo --approval /tmp/approval.yaml</span>
+<span class="notice">notice: only committed content is analyzed; uncommitted changes are ignored.</span>
+<span class="notice">notice: trusting head c307d54e999b50a5e15b2d51b0ebfdbd07feb7c7</span>
+ChangeSafety
+  change   0b532a7962b6 → c307d54e999b
+  mode     <span class="mode">shadow</span>
+  plan     sha256:5217793ace093f81df472749e03bfee6a6852f162faaf4ac2dbb0263787aebee
+  run      run-5541434378524731b3ebccc00f10135b
+
+<span class="head">Changed (1)</span>
+  modified     src/greenhouse/soil.py
+
+<span class="head">Affected (3)</span>
+  irrigation, schedule, soil
+
+<span class="head">Checks (5)</span>
+  <span class="ok">SUCCESS</span>       irrigation-unit
+  <span class="ok">SUCCESS</span>       irrigation-integration
+  <span class="ok">SUCCESS</span>       schedule-unit
+  <span class="ok">SUCCESS</span>       soil-unit
+  <span class="ok">SUCCESS</span>       @full-suite
+
+<span class="note">Shadow: selected 4 of 9 checks; failures missed by selection: 0</span>
+
+<span class="note">Test selection (shadow): no earlier recording for this history</span>
+
+<span class="ok">PASS</span></pre></div>
+<p>The report names two settings. Both start on the safe default.</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+<th>What it controls</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mode</code></td>
+<td><code>shadow</code></td>
+<td>Which checks run. Shadow runs the checks for this change, then the full suite.</td>
+</tr>
+<tr>
+<td><code>test_selection</code></td>
+<td><code>shadow</code></td>
+<td>Which tests the full suite runs. Shadow runs every test and reports the choice.</td>
+</tr>
+</tbody>
+</table>
+<p><code>selected</code> is opt-in for either setting. See <a href="test-selection.html">test selection</a>.</p>
+<p><strong>Tests run with your user account. Only check code you trust.</strong></p>
+<h2 id="4-read-the-result">4. Read the result</h2>
+<table>
+<thead>
+<tr>
+<th>Result</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pass</td>
+<td>Every required check ran and succeeded.</td>
+</tr>
+<tr>
+<td>Fail</td>
+<td>A required check failed, or a required check was weakened.</td>
+</tr>
+<tr>
+<td>Blocked</td>
+<td>ChangeSafety could not finish the evidence it needs. This is not a pass.</td>
+</tr>
+</tbody>
+</table>
+<p>A failed check looks like this. Here <code>src/ferry/fares.py</code> changed, <code>fare(2)</code> no longer returns 6, and the required tests fail:</p>
+<div class="term-static"><div class="term-bar"><span></span><span></span><span></span><em>changesafety check</em></div><pre class="term-body"><span class="prompt">$</span> <span class="cmd">changesafety check --approval ../approval.yaml</span>
+<span class="notice">notice: only committed content is analyzed; uncommitted changes are ignored.</span>
+<span class="notice">notice: trusting head 6824dc214cb888149389ad27f89d05a47d64b429</span>
+ChangeSafety
+  change   0996521880dd → 6824dc214cb8
+  mode     <span class="mode">shadow</span>
+  plan     sha256:aa54671702c6af120c38879242c47be385590b56c65f611964ad1ccf70fb4010
+  run      run-b06c69d451f84cab97544308254cfdc9
+
+<span class="head">Changed (1)</span>
+  modified     src/ferry/fares.py
+
+<span class="head">Affected (3)</span>
+  booking, fares, release
+
+<span class="head">Checks (4)</span>
+  <span class="bad">TEST_FAILED</span>   booking-unit
+  <span class="bad">TEST_FAILED</span>   fares-unit
+  <span class="ok">SUCCESS</span>       release-check
+  <span class="bad">TEST_FAILED</span>   @full-suite
+
+<span class="note">Shadow: selected 3 of 5 checks; failures missed by selection: 0</span>
+
+<span class="note">Test selection (shadow): no earlier recording for this history</span>
+
+<span class="bad">FAIL</span>
+Run with --verbose to see the full analysis, plan, and evidence.</pre></div>
+<p>By default, test selection stays in shadow mode: the full suite still runs,
+and the report says which tests would have been chosen. See
+<a href="test-selection.html">test selection</a>.</p>
+<h2 id="next"><span class="hnum">5</span> Next</h2>
+<ul>
+<li><a href="architecture.html">How a check works</a></li>
+<li><a href="contracts.html">Approval and results</a></li>
+<li><a href="threat-model.html">What ChangeSafety does not cover</a></li>
+</ul>
+      <nav class="pager">
+<a href="index.html"><span>Previous</span>Overview</a>
+<a class="next" href="test-selection.html"><span>Next</span>Test selection</a>
+</nav>
+    </main>
+    <aside class="toc"><h2>On this page</h2>
+<a href="#1-install" class="top"><span>1</span>Install</a>
+<a href="#2-run-the-built-in-example" class="top"><span>2</span>Run the built-in example</a>
+<a href="#3-check-a-real-repository" class="top"><span>3</span>Check a real repository</a>
+<a href="#4-read-the-result" class="top"><span>4</span>Read the result</a>
+<a href="#next" class="top"><span>5</span>Next</a></aside>
+  </div>
+  <footer class="foot">
+  <div class="foot-brand">
+    <a class="brand" href="../index.html">
+      <svg class="mark" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><rect x="14.5" y="13.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><path d="M9.5 7h5.2c1.4 0 2.3.9 2.3 2.3V13.5" stroke="currentColor" stroke-width="1.5"/></svg>
+      ChangeSafety
+    </a>
+    <p>Maps a Git change, chooses its tests, and shows what a shorter CI run would miss.</p>
+  </div>
+  <div class="foot-cols">
+    <div>
+      <h2>Docs</h2>
+      <a href="../docs/index.html">Overview</a>
+      <a href="../docs/getting-started.html">Getting started</a>
+      <a href="../docs/test-selection.html">Test selection</a>
+      <a href="../docs/benchmark-method.html">Benchmarks</a>
+    </div>
+    <div>
+      <h2>Project</h2>
+      <a href="https://github.com/skandvj/changesafety">GitHub</a>
+      <a href="../docs/contributing.html">Contributing</a>
+      <a href="../docs/security.html">Security</a>
+      <a href="../docs/changelog.html">Changelog</a>
+    </div>
+    <div>
+      <h2>Use</h2>
+      <a href="../index.html#github-actions">GitHub Actions</a>
+      <a href="../docs/threat-model.html">Threat model</a>
+      <a href="../docs/architecture.html">How it works</a>
+    </div>
+  </div>
+  <div class="foot-base">
+    <span>Apache 2.0 · Built by Skand Vijay</span>
+    <span>Early software · Python 3.13 · macOS or Linux</span>
+  </div>
+</footer>
+  <script src="../assets/site.js"></script>
+</body>
+</html>

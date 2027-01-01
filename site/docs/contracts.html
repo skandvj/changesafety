@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Approval and results · ChangeSafety</title>
+  <link rel="icon" href="../favicon.ico" sizes="any">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="home-top docs-top">
+    <a class="brand" href="../index.html">
+      <svg class="mark" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><rect x="14.5" y="13.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><path d="M9.5 7h5.2c1.4 0 2.3.9 2.3 2.3V13.5" stroke="currentColor" stroke-width="1.5"/></svg>
+      ChangeSafety
+    </a>
+    <div class="home-top-actions">
+      <a class="nav-github" href="https://github.com/skandvj/changesafety"
+         aria-label="ChangeSafety on GitHub">
+        <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.65 7.65 0 0 1 8 3.58c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+    </div>
+  </header>
+  <div class="docs">
+    <aside class="side"><button class="docs-menu" type="button" data-docs-menu aria-expanded="false">Browse docs</button>
+<div data-nav>
+<h2>Start</h2>
+<a href="index.html">Overview</a>
+<a href="getting-started.html">Getting started</a>
+<a href="test-selection.html">Test selection</a>
+<a href="usage-recording.html">Recorded usage</a>
+<h2>Use ChangeSafety</h2>
+<a href="reference.html">Manifest</a>
+<a href="contracts.html" aria-current="page">Approval and results</a>
+<a href="observability.html">Logs and CI</a>
+<a href="dashboard.html">Dashboard</a>
+<h2>Design</h2>
+<a href="architecture.html">How it works</a>
+<a href="graph-semantics.html">Dependency graph</a>
+<a href="invariants.html">Guarantees</a>
+<a href="adr/index.html">Design decisions</a>
+<h2>Project</h2>
+<a href="threat-model.html">Threat model</a>
+<a href="dependencies.html">Dependencies</a>
+<a href="benchmark-method.html">Benchmarks</a>
+<a href="alternatives.html">Alternatives</a>
+<a href="changelog.html">Changelog</a>
+<a href="contributing.html">Contributing</a>
+<a href="security.html">Security</a>
+</div></aside>
+    <main class="article" id="content">
+      <h1 id="contracts">Contracts</h1>
+<h2 id="analyzer-analysisanalyzerspy"><span class="hnum">1</span> Analyzer (<code>analysis/analyzers.py</code>)</h2>
+<p><code>ArtifactAnalyzer</code>: <code>name</code>, <code>version</code>, <code>languages</code>, <code>select(ctx)</code>,
+<code>analyze(ctx, blobs) -&gt; Snapshot</code>. Output must be deterministic, nodes must be
+tracked paths, and edges must join the analyzer's own nodes. Cross-analyzer
+edges are declared in the manifest.</p>
+<h2 id="executor-executorscontractpy"><span class="hnum">2</span> Executor (<code>executors/contract.py</code>)</h2>
+<ul>
+<li><code>ExecutorSpec.validate(args, environment)</code>, <code>implicit_inputs(args)</code>, and
+  <code>source_roots(analyzers)</code> are used at plan time. Each planned task records
+  its <code>source_roots</code>.</li>
+<li><code>TestExecutor.execute(spec, workdir, outdir) -&gt; ExecutionResult</code>.</li>
+<li><code>TaskSpec.record_usage</code> asks for an advisory <code>usage.json</code> artifact.
+  Executors may ignore it.</li>
+<li><code>TaskSpec.record_selector</code> asks for a <code>sel.json.gz</code> recording used by
+  <a href="test-selection.html">test selection</a>. Executors may ignore it.</li>
+<li>Return <code>SUCCESS</code> only with positive evidence. Raised exceptions become
+  <code>INFRA_FAILED</code>.</li>
+</ul>
+<h2 id="records"><span class="hnum">3</span> Records</h2>
+<table>
+<thead>
+<tr>
+<th>Schema</th>
+<th>Identity</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>changesafety.analysis/v1</code></td>
+<td><code>report_digest</code></td>
+<td>Facts about a change</td>
+</tr>
+<tr>
+<td><code>changesafety.plan/v1</code></td>
+<td><code>plan_id</code></td>
+<td>Ordered tasks, violations, gaps</td>
+</tr>
+<tr>
+<td><code>changesafety.run/v1</code></td>
+<td>random <code>run_id</code></td>
+<td>Attempts, evidence, verdict, flags</td>
+</tr>
+<tr>
+<td><code>changesafety.usage/v1</code></td>
+<td>inside a run record</td>
+<td>Experimental <a href="usage-recording.html#json-output">usage prediction</a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="approval-file-version-1"><span class="hnum">4</span> Approval file (version 1)</h2>
+<p>Generate a draft with <code>changesafety approval-template</code>.</p>
+<div class="term-static"><div class="term-bar"><span></span><span></span><span></span><em>changesafety approval-template</em></div><pre class="term-body"><span class="prompt">$</span> <span class="cmd">changesafety approval-template --repo /path/to/repo &gt; /tmp/approval.yaml</span>
+<span class="prompt">$</span> <span class="cmd">head -n 12 /tmp/approval.yaml</span>
+version: 1
+policy_version: draft-1
+root_commits:
+- 0b532a7962b615212117f1222d38232adcdf81a3
+trust: attested
+mode: shadow
+test_selection: shadow
+checks:
+  alerts-unit: sha256:3d921f0c5844a725a1e73dee35b07d3da495e5bca97fc28497586c89788e048a
+  irrigation-integration: sha256:dafff780cdc910bf1aba88156f3f6bd08320f26ad34af7023abee83e657e42a4</pre></div>
+<p>Review that file before you use it. Keep it outside the repository.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>policy_version</code>, <code>root_commits</code>, <code>checks</code></td>
+<td>Required identity and approved digests</td>
+</tr>
+<tr>
+<td><code>trust</code></td>
+<td><code>attested</code> (<code>verify</code> needs <code>--trust-head</code>; <code>check</code> uses the head commit unless you pass <code>--trust-head</code>) or <code>protected_ref</code></td>
+</tr>
+<tr>
+<td><code>mode</code></td>
+<td><code>shadow</code> (default) or <code>selected</code>. This chooses checks, not tests</td>
+</tr>
+<tr>
+<td><code>test_selection</code></td>
+<td><code>shadow</code> (default) or <code>selected</code>. See <a href="test-selection.html">test selection</a></td>
+</tr>
+<tr>
+<td><code>full_suite</code></td>
+<td>Approved digest</td>
+</tr>
+<tr>
+<td><code>retirements</code></td>
+<td><code>{check, definition, replacement?}</code></td>
+</tr>
+<tr>
+<td><code>retired_components</code>, <code>scope_changes</code></td>
+<td>Accepted removals and scope edits</td>
+</tr>
+<tr>
+<td><code>fallback_coverage</code></td>
+<td>Component -&gt; checks whose evidence covers it</td>
+</tr>
+<tr>
+<td><code>ignored_docs</code>, <code>no_checks</code></td>
+<td>Approved docs patterns; <code>allow_no_diff</code>, <code>allow_docs_only</code></td>
+</tr>
+<tr>
+<td><code>allowed_skips</code></td>
+<td>Check -&gt; test IDs allowed to skip</td>
+</tr>
+<tr>
+<td><code>max_timeout_seconds</code></td>
+<td>Cap per task (default 3600)</td>
+</tr>
+</tbody>
+</table>
+<p>The <code>binding</code> value printed with each violation is what an approval cites.</p>
+<h2 id="outcomes"><span class="hnum">5</span> Outcomes</h2>
+<table>
+<thead>
+<tr>
+<th>Outcome</th>
+<th>pytest</th>
+<th>Required-task verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SUCCESS</td>
+<td>0 with complete passing evidence</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>TEST_FAILED</td>
+<td>1, or 2 with collection errors</td>
+<td>FAIL</td>
+</tr>
+<tr>
+<td>CANCELED</td>
+<td>2</td>
+<td>INCONCLUSIVE</td>
+</tr>
+<tr>
+<td>INFRA_FAILED</td>
+<td>3, 4, 6, other</td>
+<td>ERROR</td>
+</tr>
+<tr>
+<td>TIMED_OUT</td>
+<td>deadline</td>
+<td>ERROR</td>
+</tr>
+<tr>
+<td>UNSUPPORTED</td>
+<td>5, skips, xfail, xpass, missing evidence, code imported from outside the checkout</td>
+<td>INCONCLUSIVE</td>
+</tr>
+<tr>
+<td>SKIPPED, REFUSED</td>
+<td>not run</td>
+<td>INCONCLUSIVE</td>
+</tr>
+</tbody>
+</table>
+<p>Precedence: FAIL, ERROR, INCONCLUSIVE, PASS. Optional tasks only add flags.</p>
+<h2 id="pytest-arguments"><span class="hnum">6</span> pytest arguments</h2>
+<p>Relative paths with optional <code>::selector</code>, plus <code>-x</code>, <code>--strict-markers</code>,
+<code>--strict-config</code>. Environment keys: <code>python</code> (e.g. <code>"3.13"</code>), <code>platform</code>.</p>
+<h2 id="pytest-import-path"><span class="hnum">7</span> pytest import path</h2>
+<p>The head commit's Python source roots go first on the import path of the
+pytest process, so <code>pythonpath</code> in pytest's configuration is optional. The
+recorder logs an <code>imports</code> event in <code>events.jsonl</code> with those roots and every
+module that the roots define but that was loaded from outside the checkout.
+Any such module turns a passing result into UNSUPPORTED. A failing result
+stays TEST_FAILED and names the module. Success requires an <code>imports</code> event
+whose roots match the plan.</p>
+<p>Child processes started by tests do not inherit this path and are not checked.</p>
+<h2 id="recorded-usage"><span class="hnum">8</span> Recorded usage</h2>
+<p>With <code>verify --record-usage</code>, the run record has an extra <code>usage</code> field and
+the full suite has a <code>usage.json</code> artifact. Both are experimental and are
+described in the <a href="usage-recording.html#json-output">recorded usage guide</a>.</p>
+<h2 id="coordinator-api"><span class="hnum">9</span> Coordinator API</h2>
+<p>All <code>/v1</code> routes need <code>Authorization: Bearer $CHANGESAFETY_API_TOKEN</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /healthz</code></td>
+<td>Liveness</td>
+</tr>
+<tr>
+<td><code>POST /v1/plans</code></td>
+<td><code>{base, head, compare?}</code></td>
+</tr>
+<tr>
+<td><code>GET /v1/plans/{id}</code></td>
+<td>Stored plan</td>
+</tr>
+<tr>
+<td><code>POST /v1/runs</code></td>
+<td><code>{plan_id, trust_head?}</code> with <code>Idempotency-Key</code> header</td>
+</tr>
+<tr>
+<td><code>GET /v1/runs?limit=N</code></td>
+<td>Newest runs first, 1 to 200, default 50</td>
+</tr>
+<tr>
+<td><code>GET /v1/runs/{id}/view</code></td>
+<td>Dashboard view (<code>changesafety.view/v1</code>)</td>
+</tr>
+<tr>
+<td><code>GET /v1/runs/{id}</code></td>
+<td>Run record plus <code>run_state</code>, <code>task_states</code>, <code>attempts</code>, <code>events</code></td>
+</tr>
+<tr>
+<td><code>GET /v1/runs/{id}/summary</code></td>
+<td>Run summary (<code>changesafety.summary/v1</code>)</td>
+</tr>
+<tr>
+<td><code>POST /v1/runs/{id}/cancel</code></td>
+<td>Cancel pending work and signal running tasks</td>
+</tr>
+<tr>
+<td><code>GET /v1/runs/{id}/junit</code></td>
+<td>JUnit XML of a finished run</td>
+</tr>
+<tr>
+<td><code>GET /v1/metrics</code></td>
+<td>Counts by state, plus <code>db_pool</code> and <code>dispatch</code> (Redis) sections when enabled</td>
+</tr>
+<tr>
+<td><code>GET /v1/runs/{id}/artifacts/{path}</code></td>
+<td>Stored artifact of a run</td>
+</tr>
+<tr>
+<td><code>GET /v1/workers</code></td>
+<td>Registered remote workers</td>
+</tr>
+<tr>
+<td><code>POST /v1/workers/{id}/drain</code></td>
+<td>Stop giving a worker new tasks</td>
+</tr>
+</tbody>
+</table>
+<p>Errors: 400 invalid, 401 unauthorized, 404 unknown, 409 conflict or stale plan,
+422 malformed body, 503 database unavailable.</p>
+<p>Worker protocol (<code>PgStore</code>): <code>claim</code>, <code>heartbeat</code> -&gt; ok/cancel/lost,
+<code>complete</code> -&gt; accepted/duplicate/rejected, <code>reap</code>.</p>
+<h2 id="remote-workers"><span class="hnum">10</span> Remote workers</h2>
+<p>Schema: <code>src/changesafety/remote/worker.proto</code>. Regenerate bindings with
+<code>scripts/gen_proto.sh</code>.</p>
+<table>
+<thead>
+<tr>
+<th>RPC</th>
+<th>Returns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RegisterWorker</code></td>
+<td>Worker ID, session token, timing, limits</td>
+</tr>
+<tr>
+<td><code>AcquireTask(request_id)</code></td>
+<td>ASSIGNED with lease, task, source digest; NO_WORK; DRAINING</td>
+</tr>
+<tr>
+<td><code>RenewLease</code></td>
+<td>OK, CANCEL, or LOST, plus drain flag</td>
+</tr>
+<tr>
+<td><code>FetchSource</code></td>
+<td>Stream of source bundle chunks</td>
+</tr>
+<tr>
+<td><code>UploadArtifact</code></td>
+<td>The stored artifact reference</td>
+</tr>
+<tr>
+<td><code>CompleteAttempt</code></td>
+<td>ACCEPTED, DUPLICATE, or REJECTED</td>
+</tr>
+<tr>
+<td><code>DrainWorker</code></td>
+<td>Number of leases still held</td>
+</tr>
+</tbody>
+</table>
+<p>Credentials travel as <code>authorization: Bearer &lt;token&gt;</code> metadata.</p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Meaning</th>
+<th>Retried</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>UNAVAILABLE, DEADLINE_EXCEEDED, ABORTED</td>
+<td>Outcome unknown</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>UNAUTHENTICATED</td>
+<td>Bad credentials</td>
+<td>No</td>
+</tr>
+<tr>
+<td>PERMISSION_DENIED</td>
+<td>Attempt belongs to someone else</td>
+<td>No</td>
+</tr>
+<tr>
+<td>FAILED_PRECONDITION</td>
+<td>Lease no longer held</td>
+<td>No</td>
+</tr>
+<tr>
+<td>INVALID_ARGUMENT</td>
+<td>Malformed request, bad digest, no deadline</td>
+<td>No</td>
+</tr>
+<tr>
+<td>ALREADY_EXISTS</td>
+<td>Different content under the same artifact name</td>
+<td>No</td>
+</tr>
+</tbody>
+</table>
+<p><code>AcquireTask</code> can wait up to 5 seconds for work (<code>wait_ms</code>).
+<code>RegisterReply.acquire_wait_ms</code> advertises that limit. <code>--no-wait</code> on the
+server turns waiting off.</p>
+<p>Limits: 16 MiB per message, 50 MB per artifact, 8 artifacts and 100 MB per
+attempt, 32 concurrent tasks per worker, 600 s maximum deadline.</p>
+<h2 id="optional-redis-delivery"><span class="hnum">11</span> Optional Redis delivery</h2>
+<p>Enable with <code>serve --grpc ... --redis</code> and <code>CHANGESAFETY_REDIS_URL</code>.</p>
+<ul>
+<li>Stream <code>changesafety:ready</code>, consumer group <code>workers</code>, one consumer per
+  worker ID. Entries hold only <code>run</code> and <code>task</code>, plus <code>traceparent</code> when
+  telemetry is on.</li>
+<li>The <code>dispatch</code> section of <code>/v1/metrics</code> has <code>degraded</code>, <code>outbox_backlog</code>,
+  and counters such as <code>published</code>, <code>delivered</code>, <code>stale</code>, <code>reclaimed</code>, and
+  <code>fallback_polls</code>.</li>
+</ul>
+<h2 id="failspec"><span class="hnum">12</span> FailSpec</h2>
+<p>Check: <code>executor: failspec</code>, <code>args: [path.yaml, "sha256:..."]</code>. Get the digest
+with <code>changesafety failspec check FILE</code>. Examples are in
+<code>examples/resilience_repo/contracts/</code>.</p>
+<p>The <code>greenhouse-service</code> fixture starts <code>src/greenhouse/service.py</code> on port
+8000 with <code>CACHE_ADDR</code> and <code>STORE_ADDR</code>. The application serves <code>GET /health</code>,
+<code>GET /moisture</code> (returns <code>moisture</code>, <code>source</code>), and <code>POST /waterings</code> with
+<code>{"key": ...}</code> (returns <code>recorded</code>, appends the key to the store list
+<code>waterings</code>).</p>
+<table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Outcome</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Enough repetitions passed</td>
+<td>SUCCESS</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>Too many repetitions breached</td>
+<td>TEST_FAILED</td>
+<td>FAIL</td>
+</tr>
+<tr>
+<td>Baseline not met, invalid contract</td>
+<td>UNSUPPORTED</td>
+<td>INCONCLUSIVE</td>
+</tr>
+<tr>
+<td>Contract digest mismatch</td>
+<td>REFUSED</td>
+<td>INCONCLUSIVE</td>
+</tr>
+<tr>
+<td>Docker or Toxiproxy failure</td>
+<td>INFRA_FAILED</td>
+<td>ERROR</td>
+</tr>
+<tr>
+<td>Task deadline</td>
+<td>TIMED_OUT</td>
+<td>ERROR</td>
+</tr>
+<tr>
+<td>Cleanup failure</td>
+<td>INFRA_FAILED, or TEST_FAILED if already breached</td>
+<td>ERROR flag <code>cleanup_failed</code></td>
+</tr>
+</tbody>
+</table>
+<p>Evidence is <code>failspec.json</code>: the contract, environment, every response, phase
+timings, and the verdict.</p>
+<h2 id="observability"><span class="hnum">13</span> Observability</h2>
+<ul>
+<li><code>changesafety.summary/v1</code> holds <code>run_id</code>, <code>plan_id</code>, <code>state</code>, <code>verdict</code>,
+  <code>elapsed_ms</code>, <code>progress</code>, <code>queue_ms</code>, <code>execution_ms</code>, <code>attempts</code>, <code>retries</code>,
+  <code>expired_leases</code>, <code>rejected_completions</code>, <code>coverage</code>, <code>faults</code>, <code>tasks</code>,
+  <code>flags</code>, and <code>trace_id</code>. <code>verdict</code> is null until the run ends. <code>queue_ms</code> is
+  null for local runs.</li>
+<li>Trace context is a W3C <code>traceparent</code>: an HTTP request header, field 7 of the
+  gRPC <code>Assignment</code>, gRPC call metadata, and a Redis entry field.</li>
+<li>The trace ID is the first 16 bytes of SHA-256 over <code>trace:RUN_ID</code>.</li>
+<li>Metric names and labels are listed in the <a href="observability.html">observability guide</a>.</li>
+</ul>
+<p><code>changesafety.view/v1</code> holds the stored <code>verdict</code>, <code>state</code>, and <code>flags</code>, the
+plan's <code>explanations</code>, <code>gaps</code>, <code>violations</code>, and <code>blockers</code>, and each task's
+state, reasons, cases, artifacts, and attempts with <code>queued_ms</code>, <code>start_ms</code>,
+and <code>duration_ms</code>. It also holds <code>cancel_requested</code> and <code>fallback_gaps</code>. Each
+explanation's <code>path</code> lists hops with <code>cause</code>, <code>node</code>, <code>kind</code>, <code>relation</code>, and
+<code>text</code>, the same wording the CLI prints.</p>
+      <nav class="pager">
+<a href="reference.html"><span>Previous</span>Manifest</a>
+<a class="next" href="observability.html"><span>Next</span>Logs and CI</a>
+</nav>
+    </main>
+    <aside class="toc"><h2>On this page</h2>
+<a href="#analyzer-analysisanalyzerspy" class="top"><span>1</span>Analyzer (analysis/analyzers.py)</a>
+<a href="#executor-executorscontractpy" class="top"><span>2</span>Executor (executors/contract.py)</a>
+<a href="#records" class="top"><span>3</span>Records</a>
+<a href="#approval-file-version-1" class="top"><span>4</span>Approval file (version 1)</a>
+<a href="#outcomes" class="top"><span>5</span>Outcomes</a>
+<a href="#pytest-arguments" class="top"><span>6</span>pytest arguments</a>
+<a href="#pytest-import-path" class="top"><span>7</span>pytest import path</a>
+<a href="#recorded-usage" class="top"><span>8</span>Recorded usage</a>
+<a href="#coordinator-api" class="top"><span>9</span>Coordinator API</a>
+<a href="#remote-workers" class="top"><span>10</span>Remote workers</a>
+<a href="#optional-redis-delivery" class="top"><span>11</span>Optional Redis delivery</a>
+<a href="#failspec" class="top"><span>12</span>FailSpec</a>
+<a href="#observability" class="top"><span>13</span>Observability</a></aside>
+  </div>
+  <footer class="foot">
+  <div class="foot-brand">
+    <a class="brand" href="../index.html">
+      <svg class="mark" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><rect x="14.5" y="13.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><path d="M9.5 7h5.2c1.4 0 2.3.9 2.3 2.3V13.5" stroke="currentColor" stroke-width="1.5"/></svg>
+      ChangeSafety
+    </a>
+    <p>Maps a Git change, chooses its tests, and shows what a shorter CI run would miss.</p>
+  </div>
+  <div class="foot-cols">
+    <div>
+      <h2>Docs</h2>
+      <a href="../docs/index.html">Overview</a>
+      <a href="../docs/getting-started.html">Getting started</a>
+      <a href="../docs/test-selection.html">Test selection</a>
+      <a href="../docs/benchmark-method.html">Benchmarks</a>
+    </div>
+    <div>
+      <h2>Project</h2>
+      <a href="https://github.com/skandvj/changesafety">GitHub</a>
+      <a href="../docs/contributing.html">Contributing</a>
+      <a href="../docs/security.html">Security</a>
+      <a href="../docs/changelog.html">Changelog</a>
+    </div>
+    <div>
+      <h2>Use</h2>
+      <a href="../index.html#github-actions">GitHub Actions</a>
+      <a href="../docs/threat-model.html">Threat model</a>
+      <a href="../docs/architecture.html">How it works</a>
+    </div>
+  </div>
+  <div class="foot-base">
+    <span>Apache 2.0 · Built by Skand Vijay</span>
+    <span>Early software · Python 3.13 · macOS or Linux</span>
+  </div>
+</footer>
+  <script src="../assets/site.js"></script>
+</body>
+</html>

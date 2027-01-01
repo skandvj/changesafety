@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recorded usage · ChangeSafety</title>
+  <link rel="icon" href="../favicon.ico" sizes="any">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="home-top docs-top">
+    <a class="brand" href="../index.html">
+      <svg class="mark" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><rect x="14.5" y="13.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><path d="M9.5 7h5.2c1.4 0 2.3.9 2.3 2.3V13.5" stroke="currentColor" stroke-width="1.5"/></svg>
+      ChangeSafety
+    </a>
+    <div class="home-top-actions">
+      <a class="nav-github" href="https://github.com/skandvj/changesafety"
+         aria-label="ChangeSafety on GitHub">
+        <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.65 7.65 0 0 1 8 3.58c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+    </div>
+  </header>
+  <div class="docs">
+    <aside class="side"><button class="docs-menu" type="button" data-docs-menu aria-expanded="false">Browse docs</button>
+<div data-nav>
+<h2>Start</h2>
+<a href="index.html">Overview</a>
+<a href="getting-started.html">Getting started</a>
+<a href="test-selection.html">Test selection</a>
+<a href="usage-recording.html" aria-current="page">Recorded usage</a>
+<h2>Use ChangeSafety</h2>
+<a href="reference.html">Manifest</a>
+<a href="contracts.html">Approval and results</a>
+<a href="observability.html">Logs and CI</a>
+<a href="dashboard.html">Dashboard</a>
+<h2>Design</h2>
+<a href="architecture.html">How it works</a>
+<a href="graph-semantics.html">Dependency graph</a>
+<a href="invariants.html">Guarantees</a>
+<a href="adr/index.html">Design decisions</a>
+<h2>Project</h2>
+<a href="threat-model.html">Threat model</a>
+<a href="dependencies.html">Dependencies</a>
+<a href="benchmark-method.html">Benchmarks</a>
+<a href="alternatives.html">Alternatives</a>
+<a href="changelog.html">Changelog</a>
+<a href="contributing.html">Contributing</a>
+<a href="security.html">Security</a>
+</div></aside>
+    <main class="article" id="content">
+      <h1 id="recorded-usage-experimental">Recorded usage (experimental)</h1>
+<p>ChangeSafety normally chooses checks from static imports and the mapping you
+write in <code>changesafety.yaml</code>. Recorded usage tries a second approach: watch
+which files each test file actually uses, and use that on later runs to
+predict which test files a change needs.</p>
+<blockquote>
+<p><strong>Experimental and advisory.</strong> The prediction never changes the plan, the
+checks that run, or the verdict. The full suite always runs. The flag, the
+rules, and the output format may change or be removed.</p>
+</blockquote>
+<p>Use it to find out whether recorded usage would select fewer tests than your
+current mapping, and whether it would miss failures.</p>
+<h2 id="try-it"><span class="hnum">1</span> Try it</h2>
+<div class="term-static"><div class="term-bar"><span></span><span></span><span></span><em>python examples/usage_demo.py</em></div><pre class="term-body"><span class="prompt">$</span> <span class="cmd">python examples/usage_demo.py</span></pre></div>
+<p>The demo builds a small repository with three test files. The first run
+records usage. The second breaks <code>src/bakery/cake.py</code>, which only one test
+file exercises:</p>
+<div class="term-static"><div class="term-bar"><span></span><span></span><span></span><em>python examples/usage_demo.py</em></div><pre class="term-body"><span class="prompt">$</span> <span class="cmd">python examples/usage_demo.py</span>
+== Second run: break src/bakery/cake.py
+
+ChangeSafety run run-627cb1cd6332445ba4cfb72d786ac448
+Plan: sha256:5fd0413973608ffdab1791b9d5b69494921b67941e5b0181db59a37008fc3cc5
+Head: 78e79c55a0e5e85f3d1a68c60eb1ff827d31ae5c
+
+  <span class="ok">SUCCESS</span>       bread (163 ms): all collected tests passed
+  <span class="bad">TEST_FAILED</span>   @full-suite (196 ms): tests failed
+  [FAIL] task_test_failed @full-suite
+
+Selected 1 of 1 checks; failures missed by selection: 1
+
+Recorded usage (experimental, advisory only)
+  Would select 1 of 3 test files (1 of 3 tests), using the recording from 493e0789a938
+  recorded             src/bakery/cake.py
+    tests/test_menu.py: recorded src/bakery/cake.py
+  Failing test files it would have missed: 0
+  Recording saved for later runs
+
+<span class="note">Test selection (shadow): would run 1 of 3 tests; ran the full suite</span></pre></div>
+<h2 id="use-it-on-your-repository"><span class="hnum">2</span> Use it on your repository</h2>
+<p>You need a <code>full_suite</code> that runs pytest in your manifest and <code>mode: shadow</code>
+in your approval file, which is the default. Otherwise <code>verify</code> exits with
+code 4.</p>
+<ol>
+<li>Record a baseline. Use the same commit for <code>--base</code> and <code>--head</code>:</li>
+</ol>
+<p><code>sh
+   BASE=$(git -C REPO rev-parse main)
+   changesafety plan --repo REPO --base $BASE --head $BASE --approval APPROVAL
+   changesafety verify --repo REPO --local --plan &lt;PLAN_ID&gt; --approval APPROVAL \
+     --trust-head $BASE --record-usage</code></p>
+<p>With nothing to compare, this run ends INCONCLUSIVE unless the approval
+   file sets <code>no_checks: {allow_no_diff: true}</code>. The recording is saved either
+   way.</p>
+<ol start="2">
+<li>Add <code>--record-usage</code> to later runs. Each one reports a prediction and saves
+   a new recording:</li>
+</ol>
+<p><code>sh
+   changesafety verify --repo REPO --local --plan &lt;PLAN_ID&gt; --approval APPROVAL \
+     --trust-head $HEAD --record-usage</code></p>
+<p>Keep the same <code>--state-dir</code> between runs. In CI, that directory has to persist
+from one job to the next.</p>
+<h2 id="reading-the-output"><span class="hnum">3</span> Reading the output</h2>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>no_baseline</code></td>
+<td>No usable earlier recording. This run's recording is saved</td>
+</tr>
+<tr>
+<td><code>compared</code></td>
+<td>A prediction was made and checked against the full suite</td>
+</tr>
+<tr>
+<td><code>unavailable</code></td>
+<td>The suite did not finish, or recording or prediction failed. Nothing is saved</td>
+</tr>
+</tbody>
+</table>
+<p>A prediction lists how each changed file was handled, which test files would
+have been selected and why, and any failing test files it would have missed.
+<code>changesafety report &lt;RUN_ID&gt;</code> shows the same section later. Use
+<code>--format json</code> for the full record.</p>
+<h2 id="what-is-recorded"><span class="hnum">4</span> What is recorded</h2>
+<p>For each test file, the recorder notes:</p>
+<ul>
+<li>Python files whose functions ran while the tests were collected or run,
+  including code reached through dynamic imports.</li>
+<li>Other files in the checkout that were opened, such as fixtures or JSON data.</li>
+<li>Files used by shared fixtures (class, module, package, or session scope),
+  credited to every test file that uses the fixture.</li>
+<li>Whether a test failed and whether a test started another process.</li>
+</ul>
+<p>Code that runs while a module is being imported is linked to that module. A
+change to it then reaches every test file that uses the importing module. Code
+that runs outside any test file applies to the whole suite.</p>
+<h2 id="how-test-files-are-selected"><span class="hnum">5</span> How test files are selected</h2>
+<p>Each file that changed since the baseline is handled by the first matching
+rule.</p>
+<table>
+<thead>
+<tr>
+<th><code>how</code></th>
+<th>When</th>
+<th>Selects</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>manifest_changed</code></td>
+<td>The manifest changed</td>
+<td>Everything</td>
+</tr>
+<tr>
+<td><code>ignored_docs</code></td>
+<td>Documentation ignored by the manifest and approved in <code>ignored_docs</code></td>
+<td>Nothing</td>
+</tr>
+<tr>
+<td><code>shared_input_changed</code></td>
+<td>The file matches <code>shared_inputs</code></td>
+<td>Everything</td>
+</tr>
+<tr>
+<td><code>config_changed</code></td>
+<td>pytest or packaging configuration changed</td>
+<td>Everything</td>
+</tr>
+<tr>
+<td><code>test_setup_changed</code></td>
+<td>A <code>conftest.py</code> changed</td>
+<td>Test files in and below its directory, and any that used it</td>
+</tr>
+<tr>
+<td><code>used_outside_tests</code></td>
+<td>The file was used outside any test file</td>
+<td>Everything</td>
+</tr>
+<tr>
+<td><code>recorded</code></td>
+<td>A test file used it, or it is a test file itself</td>
+<td>The test files that used it</td>
+</tr>
+<tr>
+<td><code>unrecorded_file</code></td>
+<td>A non-Python file that no test used</td>
+<td>Everything</td>
+</tr>
+<tr>
+<td><code>unanalyzed_source</code></td>
+<td>A Python file that could not be analyzed</td>
+<td>Everything</td>
+</tr>
+<tr>
+<td><code>static_fallback</code></td>
+<td>No test ran code in this Python file, but imports lead to tests</td>
+<td>Test files reached through imports</td>
+</tr>
+<tr>
+<td><code>added_source</code></td>
+<td>A new Python file that nothing refers to</td>
+<td>Nothing extra</td>
+</tr>
+<tr>
+<td><code>no_known_users</code></td>
+<td>A changed or deleted Python file with no known users</td>
+<td>Everything</td>
+</tr>
+</tbody>
+</table>
+<p>Configuration means <code>pytest.ini</code>, <code>.pytest.ini</code>, <code>pytest.toml</code>,
+<code>.pytest.toml</code>, <code>pyproject.toml</code>, <code>tox.ini</code>, <code>setup.cfg</code>, and <code>setup.py</code> in any
+directory.</p>
+<p>The static fallback covers files that hold only constants or declarations. It
+parses Python files under the source roots, beside test files, and anywhere
+under a top-level directory that contains tests, in both commits.</p>
+<p>These test files are selected as well:</p>
+<table>
+<thead>
+<tr>
+<th>Reason</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>failed_before</code></td>
+<td>The test file failed in the baseline</td>
+</tr>
+<tr>
+<td><code>starts_processes</code></td>
+<td>Its tests started another process, and some relevant file changed</td>
+</tr>
+<tr>
+<td><code>not_recorded</code></td>
+<td>The test file is absent from the baseline</td>
+</tr>
+</tbody>
+</table>
+<h2 id="baselines-and-storage"><span class="hnum">6</span> Baselines and storage</h2>
+<p>A recording is reused only for the same repository, the same <code>full_suite</code>
+definition, and the same pytest executor version. ChangeSafety prefers the
+recording for the base commit. Failing that, it takes the newest recording of
+an ancestor of the head commit, looking at up to 20 candidates. Changes are
+always counted from the baseline's commit.</p>
+<p>Rerunning the same head commit can pick that commit's own recording as the
+baseline. The prediction then sees no changes.</p>
+<table>
+<thead>
+<tr>
+<th>Location under the state directory</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>runs/&lt;RUN_ID&gt;/tasks/&lt;N&gt;/usage.json</code></td>
+<td>The recording, stored as an artifact of the run</td>
+</tr>
+<tr>
+<td><code>usage/&lt;KEY&gt;/&lt;COMMIT&gt;.json</code></td>
+<td>A reference to the latest recording for that commit</td>
+</tr>
+</tbody>
+</table>
+<p>Recordings whose digest or shape is wrong are skipped. Delete the <code>usage/</code>
+directory to start over. Recordings are not cleaned up automatically.</p>
+<h2 id="json-output"><span class="hnum">7</span> JSON output</h2>
+<p>The run record gains a <code>usage</code> object. It always has <code>advisory</code> (true),
+<code>recorded</code>, and <code>status</code>. <code>schema</code> (<code>changesafety.usage/v1</code>) is present unless
+prediction failed unexpectedly. <code>no_baseline</code> and <code>unavailable</code> add <code>detail</code>.</p>
+<table>
+<thead>
+<tr>
+<th><code>compared</code> field</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>baseline</code></td>
+<td><code>commit</code> and <code>run_id</code> of the recording used</td>
+</tr>
+<tr>
+<td><code>all</code>, <code>all_reasons</code></td>
+<td>Whether everything was selected, and why</td>
+</tr>
+<tr>
+<td><code>changes</code></td>
+<td><code>path</code>, <code>how</code>, and <code>test_files</code> for each changed file. <code>test_files</code> is 0 when everything is selected</td>
+</tr>
+<tr>
+<td><code>selected</code></td>
+<td>Test file to up to three reasons, each <code>{kind, path}</code></td>
+</tr>
+<tr>
+<td><code>selected_files</code>, <code>total_files</code>, <code>selected_tests</code>, <code>total_tests</code></td>
+<td>Size of the prediction and of the suite</td>
+</tr>
+<tr>
+<td><code>failing_files</code>, <code>missed_files</code></td>
+<td>Test files that failed, and those the prediction left out</td>
+</tr>
+</tbody>
+</table>
+<p><code>usage.json</code> holds <code>tests</code> (per test file: <code>tests</code>, <code>uses</code>, <code>spawned</code>,
+<code>failed</code>), <code>global</code>, <code>imports</code>, and <code>loaded</code>.</p>
+<h2 id="limitations"><span class="hnum">8</span> Limitations</h2>
+<ul>
+<li>Only local <code>verify</code> supports it. The coordinator, remote workers, and the
+  dashboard do not.</li>
+<li>Reading a constant, an attribute, or a class without calling a function is
+  invisible. If some tests call functions in a file and others only read its
+  constants, the second group can be missed.</li>
+<li>A value cached by the first test that needs it, for example with
+  <code>functools.cache</code>, is credited only to that test file.</li>
+<li>Files read as text with a <code>.py</code> extension, files opened through a file
+  descriptor or by native code, and directory listings are not recorded.</li>
+<li>Declared dependencies in the manifest (<code>component_dependencies</code>,
+  <code>artifact_dependencies</code>) are not followed.</li>
+<li>A recording describes one execution. Nondeterministic tests, and changes to
+  installed packages or the environment, can make it stale.</li>
+<li>A <code>full_suite</code> that uses <code>-x</code> can stop early and leave a partial recording.</li>
+<li>Collection failures, timeouts, and crashes produce no prediction.</li>
+<li>Selection is per test file. Small or tightly connected projects may save
+  little.</li>
+<li>Recording slows the suite down. The overhead has not been benchmarked, so
+  leave room in the <code>full_suite</code> timeout.</li>
+</ul>
+<p><a href="adr/0018-recorded-usage.html">ADR 0018</a> explains the design.</p>
+      <nav class="pager">
+<a href="test-selection.html"><span>Previous</span>Test selection</a>
+<a class="next" href="reference.html"><span>Next</span>Manifest</a>
+</nav>
+    </main>
+    <aside class="toc"><h2>On this page</h2>
+<a href="#try-it" class="top"><span>1</span>Try it</a>
+<a href="#use-it-on-your-repository" class="top"><span>2</span>Use it on your repository</a>
+<a href="#reading-the-output" class="top"><span>3</span>Reading the output</a>
+<a href="#what-is-recorded" class="top"><span>4</span>What is recorded</a>
+<a href="#how-test-files-are-selected" class="top"><span>5</span>How test files are selected</a>
+<a href="#baselines-and-storage" class="top"><span>6</span>Baselines and storage</a>
+<a href="#json-output" class="top"><span>7</span>JSON output</a>
+<a href="#limitations" class="top"><span>8</span>Limitations</a></aside>
+  </div>
+  <footer class="foot">
+  <div class="foot-brand">
+    <a class="brand" href="../index.html">
+      <svg class="mark" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><rect x="14.5" y="13.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><path d="M9.5 7h5.2c1.4 0 2.3.9 2.3 2.3V13.5" stroke="currentColor" stroke-width="1.5"/></svg>
+      ChangeSafety
+    </a>
+    <p>Maps a Git change, chooses its tests, and shows what a shorter CI run would miss.</p>
+  </div>
+  <div class="foot-cols">
+    <div>
+      <h2>Docs</h2>
+      <a href="../docs/index.html">Overview</a>
+      <a href="../docs/getting-started.html">Getting started</a>
+      <a href="../docs/test-selection.html">Test selection</a>
+      <a href="../docs/benchmark-method.html">Benchmarks</a>
+    </div>
+    <div>
+      <h2>Project</h2>
+      <a href="https://github.com/skandvj/changesafety">GitHub</a>
+      <a href="../docs/contributing.html">Contributing</a>
+      <a href="../docs/security.html">Security</a>
+      <a href="../docs/changelog.html">Changelog</a>
+    </div>
+    <div>
+      <h2>Use</h2>
+      <a href="../index.html#github-actions">GitHub Actions</a>
+      <a href="../docs/threat-model.html">Threat model</a>
+      <a href="../docs/architecture.html">How it works</a>
+    </div>
+  </div>
+  <div class="foot-base">
+    <span>Apache 2.0 · Built by Skand Vijay</span>
+    <span>Early software · Python 3.13 · macOS or Linux</span>
+  </div>
+</footer>
+  <script src="../assets/site.js"></script>
+</body>
+</html>

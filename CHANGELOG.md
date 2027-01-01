@@ -18,6 +18,7 @@ Notable changes to ChangeSafety are recorded here. The format follows
   prints a short result. `--base` and `--head` default to `HEAD~1` and `HEAD`.
 - Friendlier command-line help: grouped commands, flag descriptions, examples,
   `--json`, `CHANGESAFETY_APPROVAL`, and `NO_COLOR`.
+- A landing page and docs site. Build it with `python3.13 scripts/build_site.py`.
 
 - Experimental `verify --record-usage`, which records the files each test file
   uses and reports, for advice only, which test files an earlier recording

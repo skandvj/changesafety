@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How it works · ChangeSafety</title>
+  <link rel="icon" href="../favicon.ico" sizes="any">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="home-top docs-top">
+    <a class="brand" href="../index.html">
+      <svg class="mark" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><rect x="14.5" y="13.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><path d="M9.5 7h5.2c1.4 0 2.3.9 2.3 2.3V13.5" stroke="currentColor" stroke-width="1.5"/></svg>
+      ChangeSafety
+    </a>
+    <div class="home-top-actions">
+      <a class="nav-github" href="https://github.com/skandvj/changesafety"
+         aria-label="ChangeSafety on GitHub">
+        <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.65 7.65 0 0 1 8 3.58c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+    </div>
+  </header>
+  <div class="docs">
+    <aside class="side"><button class="docs-menu" type="button" data-docs-menu aria-expanded="false">Browse docs</button>
+<div data-nav>
+<h2>Start</h2>
+<a href="index.html">Overview</a>
+<a href="getting-started.html">Getting started</a>
+<a href="test-selection.html">Test selection</a>
+<a href="usage-recording.html">Recorded usage</a>
+<h2>Use ChangeSafety</h2>
+<a href="reference.html">Manifest</a>
+<a href="contracts.html">Approval and results</a>
+<a href="observability.html">Logs and CI</a>
+<a href="dashboard.html">Dashboard</a>
+<h2>Design</h2>
+<a href="architecture.html" aria-current="page">How it works</a>
+<a href="graph-semantics.html">Dependency graph</a>
+<a href="invariants.html">Guarantees</a>
+<a href="adr/index.html">Design decisions</a>
+<h2>Project</h2>
+<a href="threat-model.html">Threat model</a>
+<a href="dependencies.html">Dependencies</a>
+<a href="benchmark-method.html">Benchmarks</a>
+<a href="alternatives.html">Alternatives</a>
+<a href="changelog.html">Changelog</a>
+<a href="contributing.html">Contributing</a>
+<a href="security.html">Security</a>
+</div></aside>
+    <main class="article" id="content">
+      <h1 id="architecture">Architecture</h1>
+<p>ChangeSafety has three layers. The analysis and planning core is shared by
+every mode. Checks then run either inside one local process or through a
+coordinator that hands them to workers.
+The <a href="graph-semantics.html">dependency graph</a> is built from imports.</p>
+<figure class="dag-walk">
+  <figcaption>Greenhouse example · soil.py changed</figcaption>
+  <ol>
+    <li>
+      <span>01</span>
+      <div>
+        <strong>Read the two commits</strong>
+        <p>Git objects only. Python files are parsed. The repository is not executed.</p>
+      </div>
+    </li>
+    <li>
+      <span>02</span>
+      <div>
+        <strong>Build the DAG</strong>
+        <p>Each import is an edge. If A imports B, a change to B can affect A.</p>
+        <div class="dag-chain">
+          <b class="hit">soil.py</b>
+          <i>imported by</i>
+          <b class="hit">schedule.py</b>
+          <i>imported by</i>
+          <b class="hit">irrigation.py</b>
+          <b class="off">units.py</b>
+          <b class="off">alerts.py</b>
+        </div>
+      </div>
+    </li>
+    <li>
+      <span>03</span>
+      <div>
+        <strong>Walk from the change</strong>
+        <p><code>soil.py</code> changed. Search follows dependents: soil, then schedule, then irrigation.</p>
+      </div>
+    </li>
+    <li>
+      <span>04</span>
+      <div>
+        <strong>Choose checks, then tests</strong>
+        <p>Affected components select their checks. After a recording, tests that never touched those files can be skipped.</p>
+        <div class="dag-picks">
+          <span class="on">soil-unit</span>
+          <span class="on">schedule-unit</span>
+          <span class="on">irrigation-unit</span>
+          <span class="on">irrigation-integration</span>
+          <span class="off">units-unit</span>
+          <span class="off">alerts-unit</span>
+        </div>
+      </div>
+    </li>
+  </ol>
+</figure>
+
+<p><code>analyze</code> reports impact and does not run tests:</p>
+<div class="term-static"><div class="term-bar"><span></span><span></span><span></span><em>changesafety analyze</em></div><pre class="term-body"><span class="prompt">$</span> <span class="cmd">changesafety analyze --repo /path/to/repo --base HEAD~1 --head HEAD</span>
+<span class="notice">notice: only committed content is analyzed; uncommitted changes are ignored.</span>
+ChangeSafety analysis (facts only, no verdict)
+Base: 0b532a7962b615212117f1222d38232adcdf81a3
+Head: c307d54e999b50a5e15b2d51b0ebfdbd07feb7c7
+Comparison: direct
+
+<span class="head">Changed files (1)</span>
+  modified     src/greenhouse/soil.py
+
+<span class="head">Affected modules (3)</span>
+  src/greenhouse/irrigation.py
+      src/greenhouse/irrigation.py imports src/greenhouse/schedule.py  (line 1: from . import schedule)
+      src/greenhouse/schedule.py imports src/greenhouse/soil.py  (line 1: from greenhouse.soil import moisture_ok)
+      because: modified file src/greenhouse/soil.py
+  src/greenhouse/schedule.py
+      src/greenhouse/schedule.py imports src/greenhouse/soil.py  (line 1: from greenhouse.soil import moisture_ok)
+      because: modified file src/greenhouse/soil.py
+  src/greenhouse/soil.py
+      because: modified file src/greenhouse/soil.py
+
+<span class="head">Affected components (3)</span>
+  irrigation
+      [irrigation] contains src/greenhouse/irrigation.py
+      src/greenhouse/irrigation.py imports src/greenhouse/schedule.py  (line 1: from . import schedule)
+      src/greenhouse/schedule.py imports src/greenhouse/soil.py  (line 1: from greenhouse.soil import moisture_ok)
+      because: modified file src/greenhouse/soil.py
+  schedule
+      [schedule] contains src/greenhouse/schedule.py
+      src/greenhouse/schedule.py imports src/greenhouse/soil.py  (line 1: from greenhouse.soil import moisture_ok)
+      because: modified file src/greenhouse/soil.py
+  soil
+      [soil] contains src/greenhouse/soil.py
+      because: modified file src/greenhouse/soil.py</pre></div>
+<p>The full report also lists proposed checks, coverage, and limitations.</p>
+<figure class="diag"><svg class="diag-svg" viewBox="0 0 336 666" width="336" height="666" role="img" aria-label="Diagram"><defs><marker id="d3-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0.6 L8 4 L0 7.4 Z" class="diag-arrow"/></marker></defs><g transform="translate(8.0 8.0)"><path class="diag-edge" d="M74.0 52.0 V81.0 H142.0 V110.0" marker-end="url(#d3-arrow)"/><path class="diag-edge" d="M142.0 144.0 V173.0 H142.0 V202.0" marker-end="url(#d3-arrow)"/><path class="diag-edge" d="M206.0 52.0 V66.0 H308.0 V188.0 H142.0 V202.0" marker-end="url(#d3-arrow)"/><path class="diag-edge" d="M142.0 236.0 V265.0 H78.0 V294.0" marker-end="url(#d3-arrow)"/><path class="diag-edge" d="M142.0 236.0 V265.0 H206.5 V294.0" marker-end="url(#d3-arrow)"/><path class="diag-edge" d="M206.5 328.0 V357.0 H142.0 V386.0" marker-end="url(#d3-arrow)"/><path class="diag-edge" d="M78.0 328.0 V342.0 H308.0 V464.0 H142.0 V478.0" marker-end="url(#d3-arrow)"/><path class="diag-edge" d="M142.0 420.0 V449.0 H142.0 V478.0" marker-end="url(#d3-arrow)"/><path class="diag-edge" d="M142.0 512.0 V541.0 H142.0 V570.0" marker-end="url(#d3-arrow)"/><g class="diag-node store"><rect x="18.0" y="18.0" width="112.0" height="34.0"/><text x="74.0" y="39.0">Git commits</text></g><g class="diag-node box"><rect x="86.0" y="110.0" width="112.0" height="34.0"/><text x="142.0" y="131.0">Analysis</text></g><g class="diag-node box"><rect x="86.0" y="202.0" width="112.0" height="34.0"/><text x="142.0" y="223.0">Planning</text></g><g class="diag-node store"><rect x="146.0" y="18.0" width="120.0" height="34.0"/><text x="206.0" y="39.0">Approval file</text></g><g class="diag-node box"><rect x="21.5" y="294.0" width="113.0" height="34.0"/><text x="78.0" y="315.0">Local runner</text></g><g class="diag-node box"><rect x="150.5" y="294.0" width="112.0" height="34.0"/><text x="206.5" y="315.0">Coordinator</text></g><g class="diag-node box"><rect x="86.0" y="386.0" width="112.0" height="34.0"/><text x="142.0" y="407.0">Workers</text></g><g class="diag-node box"><rect x="24.5" y="478.0" width="235.0" height="34.0"/><text x="142.0" y="499.0">pytest and FailSpec executors</text></g><g class="diag-node box"><rect x="56.5" y="570.0" width="171.0" height="34.0"/><text x="142.0" y="591.0">Verdict and evidence</text></g></g></svg></figure>
+<h2 id="local-mode"><span class="hnum">1</span> Local mode</h2>
+<figure class="diag"><svg class="diag-svg" viewBox="0 0 796 666" width="796" height="666" role="img" aria-label="Diagram"><defs><marker id="d4-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0.6 L8 4 L0 7.4 Z" class="diag-arrow"/></marker></defs><g transform="translate(8.0 8.0)"><path class="diag-edge" d="M257.5 52.0 V81.0 H372.0 V110.0" marker-end="url(#d4-arrow)"/><path class="diag-edge" d="M372.0 144.0 V173.0 H82.0 V202.0" marker-end="url(#d4-arrow)"/><path class="diag-edge" d="M372.0 144.0 V173.0 H534.0 V202.0" marker-end="url(#d4-arrow)"/><path class="diag-edge" d="M372.0 144.0 V173.0 H236.5 V202.0" marker-end="url(#d4-arrow)"/><path class="diag-edge" d="M236.5 236.0 V265.0 H308.0 V294.0" marker-end="url(#d4-arrow)"/><path class="diag-edge" d="M372.0 144.0 V173.0 H666.0 V202.0" marker-end="url(#d4-arrow)"/><path class="diag-edge" d="M372.0 144.0 V173.0 H394.5 V202.0" marker-end="url(#d4-arrow)"/><path class="diag-edge" d="M394.5 236.0 V265.0 H444.0 V294.0" marker-end="url(#d4-arrow)"/><path class="diag-edge" d="M436.0 52.0 V66.0 H768.0 V280.0 H444.0 V294.0" marker-end="url(#d4-arrow)"/><path class="diag-edge" d="M444.0 328.0 V357.0 H372.0 V386.0" marker-end="url(#d4-arrow)"/><path class="diag-edge" d="M372.0 420.0 V449.0 H372.0 V478.0" marker-end="url(#d4-arrow)"/><path class="diag-edge" d="M372.0 512.0 V541.0 H225.5 V570.0" marker-end="url(#d4-arrow)"/><path class="diag-edge" d="M372.0 512.0 V541.0 H383.5 V570.0" marker-end="url(#d4-arrow)"/><path class="diag-edge" d="M372.0 512.0 V541.0 H530.0 V570.0" marker-end="url(#d4-arrow)"/><path class="diag-edge back" d="M530.0 604.0 V618.0 H768.0 V372.0 H372.0 V386.0" marker-end="url(#d4-arrow)"/><g class="diag-node box"><rect x="201.5" y="18.0" width="112.0" height="34.0"/><text x="257.5" y="39.0">Git adapter</text></g><g class="diag-node box"><rect x="316.0" y="110.0" width="112.0" height="34.0"/><text x="372.0" y="131.0">Pipeline</text></g><g class="diag-node box"><rect x="18.0" y="202.0" width="128.0" height="34.0"/><text x="82.0" y="223.0">Manifest v1/v2</text></g><g class="diag-node box"><rect x="478.0" y="202.0" width="112.0" height="34.0"/><text x="534.0" y="223.0">Classifier</text></g><g class="diag-node box"><rect x="162.0" y="202.0" width="149.0" height="34.0"/><text x="236.5" y="223.0">Analyzer registry</text></g><g class="diag-node box"><rect x="244.0" y="294.0" width="128.0" height="34.0"/><text x="308.0" y="315.0">Python adapter</text></g><g class="diag-node box"><rect x="606.0" y="202.0" width="120.0" height="34.0"/><text x="666.0" y="223.0">Impact search</text></g><g class="diag-node box"><rect x="327.0" y="202.0" width="135.0" height="34.0"/><text x="394.5" y="223.0">Analysis report</text></g><g class="diag-node box"><rect x="388.0" y="294.0" width="112.0" height="34.0"/><text x="444.0" y="315.0">Planner</text></g><g class="diag-node store"><rect x="329.5" y="18.0" width="213.0" height="34.0"/><text x="436.0" y="39.0">Approval file outside repo</text></g><g class="diag-node store"><rect x="316.0" y="386.0" width="112.0" height="34.0"/><text x="372.0" y="407.0">Local store</text></g><g class="diag-node box"><rect x="316.0" y="478.0" width="112.0" height="34.0"/><text x="372.0" y="499.0">Runner</text></g><g class="diag-node box"><rect x="158.0" y="570.0" width="135.0" height="34.0"/><text x="225.5" y="591.0">pytest executor</text></g><g class="diag-node box"><rect x="309.0" y="570.0" width="149.0" height="34.0"/><text x="383.5" y="591.0">FailSpec executor</text></g><g class="diag-node box"><rect x="474.0" y="570.0" width="112.0" height="34.0"/><text x="530.0" y="591.0">Verdict</text></g></g></svg></figure>
+<p><code>planning/</code> and <code>policy/</code> are pure. Only <code>executors/</code> runs repository code.
+The same planner, executors, and verdict logic serve every mode.</p>
+<h3 id="data-flow"><span class="hnum">1.1</span> Data flow</h3>
+<figure class="diag"><svg class="diag-svg seq" viewBox="0 0 906 574" width="906" height="574" role="img" aria-label="Sequence diagram"><defs><marker id="d5-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0.6 L8 4 L0 7.4 Z" class="diag-arrow"/></marker></defs><rect class="diag-life-head" x="63.0" y="16" width="100.0" height="36"/><text class="diag-life-name" x="113.0" y="39.0">User/CI</text><line class="diag-life" x1="113.0" y1="52" x2="113.0" y2="562"/><rect class="diag-life-head" x="233.0" y="16" width="100.0" height="36"/><text class="diag-life-name" x="283.0" y="39.0">CLI</text><line class="diag-life" x1="283.0" y1="52" x2="283.0" y2="562"/><rect class="diag-life-head" x="403.0" y="16" width="100.0" height="36"/><text class="diag-life-name" x="453.0" y="39.0">Planner</text><line class="diag-life" x1="453.0" y1="52" x2="453.0" y2="562"/><rect class="diag-life-head" x="573.0" y="16" width="100.0" height="36"/><text class="diag-life-name" x="623.0" y="39.0">Runner</text><line class="diag-life" x1="623.0" y1="52" x2="623.0" y2="562"/><rect class="diag-life-head" x="743.0" y="16" width="100.0" height="36"/><text class="diag-life-name" x="793.0" y="39.0">Executor</text><line class="diag-life" x1="793.0" y1="52" x2="793.0" y2="562"/><line class="diag-edge" x1="113.0" y1="92.0" x2="283.0" y2="92.0" marker-end="url(#d5-arrow)"/><rect class="diag-label-bg" x="133.6" y="58.0" width="128.8" height="28.0"/><text class="diag-edge-label seq" x="198.0" y="69.0">plan --base --head</text><text class="diag-edge-label seq" x="198.0" y="82.0">--approval</text><line class="diag-edge" x1="283.0" y1="144.0" x2="453.0" y2="144.0" marker-end="url(#d5-arrow)"/><rect class="diag-label-bg" x="297.0" y="123.0" width="142.0" height="15.0"/><text class="diag-edge-label seq" x="368.0" y="134.0">analyze + build plan</text><line class="diag-edge reply" x1="453.0" y1="184.0" x2="113.0" y2="184.0" marker-end="url(#d5-arrow)"/><rect class="diag-label-bg" x="212.0" y="163.0" width="142.0" height="15.0"/><text class="diag-edge-label seq" x="283.0" y="174.0">plan_id (NO_VERDICT)</text><line class="diag-edge" x1="113.0" y1="224.0" x2="283.0" y2="224.0" marker-end="url(#d5-arrow)"/><rect class="diag-label-bg" x="150.1" y="190.0" width="95.8" height="28.0"/><text class="diag-edge-label seq" x="198.0" y="201.0">verify --plan</text><text class="diag-edge-label seq" x="198.0" y="214.0">--trust-head</text><line class="diag-edge" x1="283.0" y1="276.0" x2="623.0" y2="276.0" marker-end="url(#d5-arrow)"/><rect class="diag-label-bg" x="428.2" y="255.0" width="49.6" height="15.0"/><text class="diag-edge-label seq" x="453.0" y="266.0">verify</text><line class="diag-edge" x1="623.0" y1="316.0" x2="453.0" y2="316.0" marker-end="url(#d5-arrow)"/><rect class="diag-label-bg" x="470.3" y="282.0" width="135.4" height="28.0"/><text class="diag-edge-label seq" x="538.0" y="293.0">rebuild and compare</text><text class="diag-edge-label seq" x="538.0" y="306.0">plan_id</text><rect class="diag-label-bg" x="36.0" y="354.0" width="241.0" height="16"/><text class="diag-loop" x="40" y="366.0">loop each task in topological order</text><line class="diag-edge" x1="623.0" y1="396.0" x2="793.0" y2="396.0" marker-end="url(#d5-arrow)"/><rect class="diag-label-bg" x="650.2" y="362.0" width="115.6" height="28.0"/><text class="diag-edge-label seq" x="708.0" y="373.0">TaskSpec + fresh</text><text class="diag-edge-label seq" x="708.0" y="386.0">checkout</text><line class="diag-edge reply" x1="793.0" y1="448.0" x2="623.0" y2="448.0" marker-end="url(#d5-arrow)"/><rect class="diag-label-bg" x="653.5" y="427.0" width="109.0" height="15.0"/><text class="diag-edge-label seq" x="708.0" y="438.0">ExecutionResult</text><rect class="diag-loop-box" x="28" y="352.0" width="850.0" height="142.0"/><line class="diag-edge reply" x1="623.0" y1="498.0" x2="113.0" y2="498.0" marker-end="url(#d5-arrow)"/><rect class="diag-label-bg" x="303.6" y="464.0" width="128.8" height="28.0"/><text class="diag-edge-label seq" x="368.0" y="475.0">run record, JUnit,</text><text class="diag-edge-label seq" x="368.0" y="488.0">exit code</text></svg></figure>
+<h2 id="analysis-and-planning-cost"><span class="hnum">2</span> Analysis and planning cost</h2>
+<h3 id="impact-search"><span class="hnum">2.1</span> Impact search</h3>
+<p>Each component has two states. <em>Touched</em> can trigger declared dependents.
+<em>Whole</em> also affects every member. Membership steps cost zero, so one layered
+breadth-first search reaches the fixpoint and gives shortest explanations.</p>
+<h3 id="complexity"><span class="hnum">2.2</span> Complexity</h3>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Classification and ownership</td>
+<td>O(F x P) for F files and P patterns</td>
+</tr>
+<tr>
+<td>Python resolution</td>
+<td>O(imports x dotted depth)</td>
+</tr>
+<tr>
+<td>Search</td>
+<td>O(V + E + C)</td>
+</tr>
+<tr>
+<td>Explanations</td>
+<td>O(affected x path length)</td>
+</tr>
+<tr>
+<td>Task ordering</td>
+<td>O((T + D) log T)</td>
+</tr>
+<tr>
+<td>Execution</td>
+<td>One fresh checkout per task</td>
+</tr>
+</tbody>
+</table>
+<p>Plans, tasks, attempts, and results are plain serializable records with
+stable IDs. See <a href="contracts.html">contracts</a>.</p>
+<h2 id="test-selection"><span class="hnum">3</span> Test selection</h2>
+<p>Local runs record a <a href="https://docs.pytest.org/en/stable/">pytest</a> full suite. Later runs choose tests from that
+<a href="test-selection.html">recording</a> and the committed change. <a href="test-selection.html">Shadow</a> mode still runs every test.
+Selected mode is opt-in. See <a href="adr/0019-test-selection.html">ADR 0019</a>.</p>
+<h2 id="recorded-usage"><span class="hnum">4</span> Recorded usage</h2>
+<p>In local shadow runs, an optional <a href="https://docs.pytest.org/en/stable/">pytest</a> plugin records which files each test
+file uses. After the verdict is computed, the runner compares the full suite
+with a prediction based on an earlier <a href="usage-recording.html">recording</a> and attaches the result to
+the run record. See <a href="usage-recording.html">recorded usage</a> and <a href="adr/0018-recorded-usage.html">ADR 0018</a>.</p>
+<figure class="diag"><svg class="diag-svg" viewBox="0 0 872 214" width="872" height="214" role="img" aria-label="Diagram"><defs><marker id="d6-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0.6 L8 4 L0 7.4 Z" class="diag-arrow"/></marker></defs><g transform="translate(8.0 8.0)"><path class="diag-edge" d="M148.5 35.0 H186.8 V60.0 H225.0" marker-end="url(#d6-arrow)"/><path class="diag-edge" d="M353.0 60.0 H382.0 V60.0 H411.0" marker-end="url(#d6-arrow)"/><path class="diag-edge" d="M167.0 85.0 H196.0 V110.0 H225.0" marker-end="url(#d6-arrow)"/><path class="diag-edge" d="M160.0 135.0 H192.5 V110.0 H225.0" marker-end="url(#d6-arrow)"/><path class="diag-edge" d="M353.0 110.0 H382.0 V110.0 H411.0" marker-end="url(#d6-arrow)"/><path class="diag-edge" d="M92.5 52.0 V149.0 H467.0 V127.0" marker-end="url(#d6-arrow)"/><path class="diag-edge" d="M523.0 110.0 H552.0 V85.0 H581.0" marker-end="url(#d6-arrow)"/><g class="diag-node box"><rect x="36.5" y="18.0" width="112.0" height="34.0"/><text x="92.5" y="39.0">Full suite</text></g><g class="diag-node box"><rect x="225.0" y="43.0" width="128.0" height="34.0"/><text x="289.0" y="64.0">Usage recorder</text></g><g class="diag-node store"><rect x="411.0" y="43.0" width="112.0" height="34.0"/><text x="467.0" y="64.0">usage.json</text></g><g class="diag-node store"><rect x="18.0" y="68.0" width="149.0" height="34.0"/><text x="92.5" y="89.0">Earlier recording</text></g><g class="diag-node box"><rect x="225.0" y="93.0" width="128.0" height="34.0"/><text x="289.0" y="114.0">planning/usage</text></g><g class="diag-node box"><rect x="25.0" y="118.0" width="135.0" height="34.0"/><text x="92.5" y="139.0">Static fallback</text></g><g class="diag-node box"><rect x="411.0" y="93.0" width="112.0" height="34.0"/><text x="467.0" y="114.0">Compare</text></g><g class="diag-node box"><rect x="581.0" y="68.0" width="221.0" height="34.0"/><text x="691.5" y="89.0">Advisory section of the run</text></g></g></svg></figure>
+<h2 id="coordinator-and-local-workers"><span class="hnum">5</span> Coordinator and local workers</h2>
+<p>The coordinator stores runs in <a href="https://www.postgresql.org/docs/current/">PostgreSQL</a>. Several workers on the same machine
+can claim tasks in parallel, and unfinished work survives a restart.</p>
+<figure class="diag"><svg class="diag-svg" viewBox="0 0 593 258" width="593" height="258" role="img" aria-label="Diagram"><defs><marker id="d7-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0.6 L8 4 L0 7.4 Z" class="diag-arrow"/></marker></defs><g transform="translate(8.0 8.0)"><path class="diag-edge" d="M130.0 57.0 H160.2 V82.0 H190.4" marker-end="url(#d7-arrow)"/><rect class="diag-label-bg" x="142.0" y="59.0" width="36.4" height="14"/><text class="diag-edge-label" x="160.2" y="70.0">HTTP</text><path class="diag-edge" d="M353.4 82.0 H382.4 V107.0 H411.4" marker-end="url(#d7-arrow)"/><path class="diag-edge" d="M74.0 124.0 V146.0 H467.4 V124.0" marker-end="url(#d7-arrow)"/><rect class="diag-label-bg" x="173.3" y="163.0" width="194.8" height="14"/><text class="diag-edge-label" x="270.7" y="174.0">claim / heartbeat / complete</text><path class="diag-edge" d="M74.0 174.0 V196.0 H467.4 V124.0" marker-end="url(#d7-arrow)"/><path class="diag-edge" d="M130.0 107.0 H161.9 V132.0 H193.9" marker-end="url(#d7-arrow)"/><path class="diag-edge" d="M130.0 157.0 H161.9 V132.0 H193.9" marker-end="url(#d7-arrow)"/><g class="diag-node box"><rect x="18.0" y="40.0" width="112.0" height="34.0"/><text x="74.0" y="61.0">Client</text></g><g class="diag-node box"><rect x="190.4" y="65.0" width="163.0" height="34.0"/><text x="271.9" y="86.0">FastAPI coordinator</text></g><g class="diag-node store"><rect x="411.4" y="90.0" width="112.0" height="34.0"/><text x="467.4" y="111.0">PostgreSQL</text></g><g class="diag-node box"><rect x="18.0" y="90.0" width="112.0" height="34.0"/><text x="74.0" y="111.0">Worker</text></g><g class="diag-node box"><rect x="18.0" y="140.0" width="112.0" height="34.0"/><text x="74.0" y="161.0">Worker</text></g><g class="diag-node store"><rect x="193.9" y="115.0" width="156.0" height="34.0"/><text x="271.9" y="136.0">Artifact directory</text></g></g></svg></figure>
+<figure class="diag"><svg class="diag-svg" viewBox="0 0 333 566" width="333" height="566" role="img" aria-label="Diagram"><defs><marker id="d8-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0.6 L8 4 L0 7.4 Z" class="diag-arrow"/></marker></defs><g transform="translate(8.0 8.0)"><path class="diag-edge" d="M138.0 74.0 V108.0 H74.0 V142.0" marker-end="url(#d8-arrow)"/><path class="diag-edge" d="M138.0 74.0 V108.0 H202.0 V142.0" marker-end="url(#d8-arrow)"/><path class="diag-edge" d="M74.0 176.0 V210.0 H138.0 V244.0" marker-end="url(#d8-arrow)"/><path class="diag-edge" d="M138.0 278.0 V312.0 H138.0 V346.0" marker-end="url(#d8-arrow)"/><path class="diag-edge" d="M138.0 380.0 V414.0 H74.0 V448.0" marker-end="url(#d8-arrow)"/><path class="diag-edge" d="M138.0 380.0 V414.0 H202.0 V448.0" marker-end="url(#d8-arrow)"/><rect class="diag-label-bg" x="89.1" y="401.0" width="161.8" height="14"/><text class="diag-edge-label" x="170.0" y="412.0">infra failure or expiry</text><path class="diag-edge" d="M138.0 278.0 V292.0 H300.0 V434.0 H202.0 V448.0" marker-end="url(#d8-arrow)"/><rect class="diag-label-bg" x="267.2" y="352.0" width="49.6" height="14"/><text class="diag-edge-label" x="292.0" y="363.0">expiry</text><path class="diag-edge back" d="M202.0 482.0 V496.0 H300.0 V128.0 H74.0 V142.0" marker-end="url(#d8-arrow)"/><g class="diag-node box"><rect x="82.0" y="40.0" width="112.0" height="34.0"/><text x="138.0" y="61.0">BLOCKED</text></g><g class="diag-node box"><rect x="18.0" y="142.0" width="112.0" height="34.0"/><text x="74.0" y="163.0">READY</text></g><g class="diag-node box"><rect x="146.0" y="142.0" width="112.0" height="34.0"/><text x="202.0" y="163.0">SKIPPED</text></g><g class="diag-node box"><rect x="82.0" y="244.0" width="112.0" height="34.0"/><text x="138.0" y="265.0">LEASED</text></g><g class="diag-node box"><rect x="82.0" y="346.0" width="112.0" height="34.0"/><text x="138.0" y="367.0">RUNNING</text></g><g class="diag-node box"><rect x="18.0" y="448.0" width="112.0" height="34.0"/><text x="74.0" y="469.0">Done</text></g><g class="diag-node box"><rect x="146.0" y="448.0" width="112.0" height="34.0"/><text x="202.0" y="469.0">RETRY_WAIT</text></g></g></svg></figure>
+<h2 id="remote-workers"><span class="hnum">6</span> Remote workers</h2>
+<p>Remote workers talk only to the coordinator. They need no database access,
+repository checkout, or approval file.</p>
+<figure class="diag"><svg class="diag-svg" viewBox="0 0 538 230" width="538" height="230" role="img" aria-label="Diagram"><defs><marker id="d9-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0.6 L8 4 L0 7.4 Z" class="diag-arrow"/></marker></defs><g transform="translate(8.0 8.0)"><path class="diag-edge" d="M134.0 57.0 H166.2 V107.0 H198.4" marker-end="url(#d9-arrow)"/><rect class="diag-label-bg" x="148.0" y="84.0" width="36.4" height="14"/><text class="diag-edge-label" x="166.2" y="95.0">HTTP</text><path class="diag-edge" d="M138.0 107.0 H168.2 V107.0 H198.4" marker-end="url(#d9-arrow)"/><rect class="diag-label-bg" x="150.0" y="100.0" width="36.4" height="14"/><text class="diag-edge-label" x="168.2" y="111.0">gRPC</text><path class="diag-edge" d="M138.0 157.0 H168.2 V107.0 H198.4" marker-end="url(#d9-arrow)"/><rect class="diag-label-bg" x="150.0" y="68.0" width="36.4" height="14"/><text class="diag-edge-label" x="168.2" y="79.0">gRPC</text><path class="diag-edge" d="M310.4 107.0 H343.4 V57.0 H376.4" marker-end="url(#d9-arrow)"/><path class="diag-edge" d="M310.4 107.0 H339.4 V107.0 H368.4" marker-end="url(#d9-arrow)"/><path class="diag-edge" d="M310.4 107.0 H343.4 V157.0 H376.4" marker-end="url(#d9-arrow)"/><g class="diag-node box"><rect x="22.0" y="40.0" width="112.0" height="34.0"/><text x="78.0" y="61.0">Client</text></g><g class="diag-node box"><rect x="198.4" y="90.0" width="112.0" height="34.0"/><text x="254.4" y="111.0">Coordinator</text></g><g class="diag-node box"><rect x="18.0" y="90.0" width="120.0" height="34.0"/><text x="78.0" y="111.0">Remote worker</text></g><g class="diag-node box"><rect x="18.0" y="140.0" width="120.0" height="34.0"/><text x="78.0" y="161.0">Remote worker</text></g><g class="diag-node store"><rect x="376.4" y="40.0" width="112.0" height="34.0"/><text x="432.4" y="61.0">PostgreSQL</text></g><g class="diag-node store"><rect x="368.4" y="90.0" width="128.0" height="34.0"/><text x="432.4" y="111.0">Git repository</text></g><g class="diag-node store"><rect x="376.4" y="140.0" width="112.0" height="34.0"/><text x="432.4" y="161.0">Artifacts</text></g></g></svg></figure>
+<figure class="diag"><svg class="diag-svg seq" viewBox="0 0 500 526" width="500" height="526" role="img" aria-label="Sequence diagram"><defs><marker id="d10-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0.6 L8 4 L0 7.4 Z" class="diag-arrow"/></marker></defs><rect class="diag-life-head" x="89.0" y="16" width="100.0" height="36"/><text class="diag-life-name" x="139.0" y="39.0">Worker</text><line class="diag-life" x1="139.0" y1="52" x2="139.0" y2="514"/><rect class="diag-life-head" x="311.0" y="16" width="100.0" height="36"/><text class="diag-life-name" x="361.0" y="39.0">Coordinator</text><line class="diag-life" x1="361.0" y1="52" x2="361.0" y2="514"/><line class="diag-edge" x1="139.0" y1="92.0" x2="361.0" y2="92.0" marker-end="url(#d10-arrow)"/><rect class="diag-label-bg" x="152.6" y="71.0" width="194.8" height="15.0"/><text class="diag-edge-label seq" x="250.0" y="82.0">RegisterWorker(capabilities)</text><line class="diag-edge reply" x1="361.0" y1="132.0" x2="139.0" y2="132.0" marker-end="url(#d10-arrow)"/><rect class="diag-label-bg" x="202.1" y="111.0" width="95.8" height="15.0"/><text class="diag-edge-label seq" x="250.0" y="122.0">session token</text><line class="diag-edge" x1="139.0" y1="172.0" x2="361.0" y2="172.0" marker-end="url(#d10-arrow)"/><rect class="diag-label-bg" x="169.1" y="151.0" width="161.8" height="15.0"/><text class="diag-edge-label seq" x="250.0" y="162.0">AcquireTask(request_id)</text><line class="diag-edge reply" x1="361.0" y1="212.0" x2="139.0" y2="212.0" marker-end="url(#d10-arrow)"/><rect class="diag-label-bg" x="175.7" y="178.0" width="148.6" height="28.0"/><text class="diag-edge-label seq" x="250.0" y="189.0">lease, fencing token,</text><text class="diag-edge-label seq" x="250.0" y="202.0">task, source digest</text><line class="diag-edge" x1="139.0" y1="264.0" x2="361.0" y2="264.0" marker-end="url(#d10-arrow)"/><rect class="diag-label-bg" x="208.7" y="243.0" width="82.6" height="15.0"/><text class="diag-edge-label seq" x="250.0" y="254.0">FetchSource</text><rect class="diag-label-bg" x="36.0" y="290.0" width="188.2" height="16"/><text class="diag-loop" x="40" y="302.0">loop every third of a lease</text><line class="diag-edge" x1="139.0" y1="332.0" x2="361.0" y2="332.0" marker-end="url(#d10-arrow)"/><rect class="diag-label-bg" x="212.0" y="311.0" width="76.0" height="15.0"/><text class="diag-edge-label seq" x="250.0" y="322.0">RenewLease</text><rect class="diag-loop-box" x="28" y="288.0" width="444.0" height="90.0"/><line class="diag-edge" x1="139.0" y1="382.0" x2="361.0" y2="382.0" marker-end="url(#d10-arrow)"/><rect class="diag-label-bg" x="198.8" y="361.0" width="102.4" height="15.0"/><text class="diag-edge-label seq" x="250.0" y="372.0">UploadArtifact</text><line class="diag-edge" x1="139.0" y1="422.0" x2="361.0" y2="422.0" marker-end="url(#d10-arrow)"/><rect class="diag-label-bg" x="195.5" y="401.0" width="109.0" height="15.0"/><text class="diag-edge-label seq" x="250.0" y="412.0">CompleteAttempt</text><line class="diag-edge reply" x1="361.0" y1="462.0" x2="139.0" y2="462.0" marker-end="url(#d10-arrow)"/><rect class="diag-label-bg" x="218.6" y="441.0" width="62.8" height="15.0"/><text class="diag-edge-label seq" x="250.0" y="452.0">ACCEPTED</text></svg></figure>
+<h2 id="work-delivery"><span class="hnum">7</span> Work delivery</h2>
+<p>By default the coordinator holds an idle worker's request and wakes it when
+work becomes ready in the same process. <a href="https://redis.io/docs/latest/develop/data-types/streams/">Redis Streams</a> is an optional
+alternative for delivering those wake-ups.</p>
+<figure class="diag"><svg class="diag-svg" viewBox="0 0 736 180" width="736" height="180" role="img" aria-label="Diagram"><defs><marker id="d11-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0.6 L8 4 L0 7.4 Z" class="diag-arrow"/></marker></defs><g transform="translate(8.0 8.0)"><path class="diag-edge" d="M138.0 82.0 H207.8 V82.0 H277.6" marker-end="url(#d11-arrow)"/><rect class="diag-label-bg" x="150.0" y="59.0" width="115.6" height="14"/><text class="diag-edge-label" x="207.8" y="70.0">gRPC AcquireTask</text><path class="diag-edge" d="M389.6 82.0 H489.4 V57.0 H589.1" marker-end="url(#d11-arrow)"/><rect class="diag-label-bg" x="428.2" y="34.0" width="122.2" height="14"/><text class="diag-edge-label" x="489.4" y="45.0">task + outbox row</text><path class="diag-edge" d="M389.6 82.0 H489.1 V107.0 H588.6" marker-end="url(#d11-arrow)"/><rect class="diag-label-bg" x="401.6" y="84.0" width="175.0" height="14"/><text class="diag-edge-label" x="489.1" y="95.0">publish and consume hints</text><g class="diag-node box"><rect x="18.0" y="65.0" width="120.0" height="34.0"/><text x="78.0" y="86.0">Remote worker</text></g><g class="diag-node box"><rect x="277.6" y="65.0" width="112.0" height="34.0"/><text x="333.6" y="86.0">Coordinator</text></g><g class="diag-node store"><rect x="589.1" y="40.0" width="112.0" height="34.0"/><text x="645.1" y="61.0">PostgreSQL</text></g><g class="diag-node store"><rect x="588.6" y="90.0" width="113.0" height="34.0"/><text x="645.1" y="111.0">Redis Stream</text></g></g></svg></figure>
+<h2 id="failspec"><span class="hnum">8</span> FailSpec</h2>
+<p>FailSpec is an executor that runs a service in <a href="https://docs.docker.com/">Docker</a> containers and
+disturbs one of its dependencies. See <a href="adr/0013-failspec.html">ADR 0013</a>.</p>
+<figure class="diag"><svg class="diag-svg" viewBox="0 0 606 180" width="606" height="180" role="img" aria-label="Diagram"><defs><marker id="d12-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0.6 L8 4 L0 7.4 Z" class="diag-arrow"/></marker></defs><g transform="translate(8.0 8.0)"><rect class="diag-group" x="24.5" y="18.0" width="559.5" height="118.0"/><text class="diag-group-label" x="32.5" y="32.0">Internal network</text><path class="diag-edge" d="M167.0 57.0 H217.0 V57.0 H267.0" marker-end="url(#d12-arrow)"/><rect class="diag-label-bg" x="179.0" y="34.0" width="76.0" height="14"/><text class="diag-edge-label" x="217.0" y="45.0">Docker CLI</text><path class="diag-edge" d="M167.0 57.0 H222.8 V107.0 H278.5" marker-end="url(#d12-arrow)"/><rect class="diag-label-bg" x="188.1" y="84.0" width="69.4" height="14"/><text class="diag-edge-label" x="222.8" y="95.0">127.0.0.1</text><path class="diag-edge" d="M148.5 107.0 H213.5 V107.0 H278.5" marker-end="url(#d12-arrow)"/><path class="diag-edge" d="M390.5 107.0 H425.2 V57.0 H460.0" marker-end="url(#d12-arrow)"/><path class="diag-edge" d="M390.5 107.0 H425.2 V107.0 H460.0" marker-end="url(#d12-arrow)"/><g class="diag-node box"><rect x="18.0" y="40.0" width="149.0" height="34.0"/><text x="92.5" y="61.0">FailSpec executor</text></g><g class="diag-node box"><rect x="267.0" y="40.0" width="135.0" height="34.0"/><text x="334.5" y="61.0">Fixture manager</text></g><g class="diag-node box"><rect x="278.5" y="90.0" width="112.0" height="34.0"/><text x="334.5" y="111.0">Toxiproxy</text></g><g class="diag-node box"><rect x="36.5" y="90.0" width="112.0" height="34.0"/><text x="92.5" y="111.0">Application</text></g><g class="diag-node store"><rect x="460.0" y="40.0" width="112.0" height="34.0"/><text x="516.0" y="61.0">cache</text></g><g class="diag-node store"><rect x="460.0" y="90.0" width="112.0" height="34.0"/><text x="516.0" y="111.0">store</text></g></g></svg></figure>
+<h2 id="observability"><span class="hnum">9</span> Observability</h2>
+<p>Every layer reports through the <code>telemetry</code> facade. When enabled, an
+<a href="https://opentelemetry.io/docs/">OpenTelemetry</a> backend exports spans and metrics in the background. The
+coordinator emits its events after the database transaction commits. See
+<a href="adr/0015-observability.html">ADR 0015</a>.</p>
+<h2 id="dashboard"><span class="hnum">10</span> Dashboard</h2>
+<p>The optional dashboard renders pages on a local Next.js server. That server
+reads the coordinator's API with the token and passes artifacts through. See
+<a href="adr/0016-dashboard-and-setup.html">ADR 0016</a>.</p>
+      <nav class="pager">
+<a href="dashboard.html"><span>Previous</span>Dashboard</a>
+<a class="next" href="graph-semantics.html"><span>Next</span>Dependency graph</a>
+</nav>
+    </main>
+    <aside class="toc"><h2>On this page</h2>
+<a href="#local-mode" class="top"><span>1</span>Local mode</a>
+<a href="#data-flow" class="sub"><span>1.1</span>Data flow</a>
+<a href="#analysis-and-planning-cost" class="top"><span>2</span>Analysis and planning cost</a>
+<a href="#impact-search" class="sub"><span>2.1</span>Impact search</a>
+<a href="#complexity" class="sub"><span>2.2</span>Complexity</a>
+<a href="#test-selection" class="top"><span>3</span>Test selection</a>
+<a href="#recorded-usage" class="top"><span>4</span>Recorded usage</a>
+<a href="#coordinator-and-local-workers" class="top"><span>5</span>Coordinator and local workers</a>
+<a href="#remote-workers" class="top"><span>6</span>Remote workers</a>
+<a href="#work-delivery" class="top"><span>7</span>Work delivery</a>
+<a href="#failspec" class="top"><span>8</span>FailSpec</a>
+<a href="#observability" class="top"><span>9</span>Observability</a>
+<a href="#dashboard" class="top"><span>10</span>Dashboard</a></aside>
+  </div>
+  <footer class="foot">
+  <div class="foot-brand">
+    <a class="brand" href="../index.html">
+      <svg class="mark" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><rect x="14.5" y="13.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><path d="M9.5 7h5.2c1.4 0 2.3.9 2.3 2.3V13.5" stroke="currentColor" stroke-width="1.5"/></svg>
+      ChangeSafety
+    </a>
+    <p>Maps a Git change, chooses its tests, and shows what a shorter CI run would miss.</p>
+  </div>
+  <div class="foot-cols">
+    <div>
+      <h2>Docs</h2>
+      <a href="../docs/index.html">Overview</a>
+      <a href="../docs/getting-started.html">Getting started</a>
+      <a href="../docs/test-selection.html">Test selection</a>
+      <a href="../docs/benchmark-method.html">Benchmarks</a>
+    </div>
+    <div>
+      <h2>Project</h2>
+      <a href="https://github.com/skandvj/changesafety">GitHub</a>
+      <a href="../docs/contributing.html">Contributing</a>
+      <a href="../docs/security.html">Security</a>
+      <a href="../docs/changelog.html">Changelog</a>
+    </div>
+    <div>
+      <h2>Use</h2>
+      <a href="../index.html#github-actions">GitHub Actions</a>
+      <a href="../docs/threat-model.html">Threat model</a>
+      <a href="../docs/architecture.html">How it works</a>
+    </div>
+  </div>
+  <div class="foot-base">
+    <span>Apache 2.0 · Built by Skand Vijay</span>
+    <span>Early software · Python 3.13 · macOS or Linux</span>
+  </div>
+</footer>
+  <script src="../assets/site.js"></script>
+</body>
+</html>

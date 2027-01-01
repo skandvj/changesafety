@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Changelog · ChangeSafety</title>
+  <link rel="icon" href="../favicon.ico" sizes="any">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="home-top docs-top">
+    <a class="brand" href="../index.html">
+      <svg class="mark" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><rect x="14.5" y="13.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><path d="M9.5 7h5.2c1.4 0 2.3.9 2.3 2.3V13.5" stroke="currentColor" stroke-width="1.5"/></svg>
+      ChangeSafety
+    </a>
+    <div class="home-top-actions">
+      <a class="nav-github" href="https://github.com/skandvj/changesafety"
+         aria-label="ChangeSafety on GitHub">
+        <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.65 7.65 0 0 1 8 3.58c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+    </div>
+  </header>
+  <div class="docs">
+    <aside class="side"><button class="docs-menu" type="button" data-docs-menu aria-expanded="false">Browse docs</button>
+<div data-nav>
+<h2>Start</h2>
+<a href="index.html">Overview</a>
+<a href="getting-started.html">Getting started</a>
+<a href="test-selection.html">Test selection</a>
+<a href="usage-recording.html">Recorded usage</a>
+<h2>Use ChangeSafety</h2>
+<a href="reference.html">Manifest</a>
+<a href="contracts.html">Approval and results</a>
+<a href="observability.html">Logs and CI</a>
+<a href="dashboard.html">Dashboard</a>
+<h2>Design</h2>
+<a href="architecture.html">How it works</a>
+<a href="graph-semantics.html">Dependency graph</a>
+<a href="invariants.html">Guarantees</a>
+<a href="adr/index.html">Design decisions</a>
+<h2>Project</h2>
+<a href="threat-model.html">Threat model</a>
+<a href="dependencies.html">Dependencies</a>
+<a href="benchmark-method.html">Benchmarks</a>
+<a href="alternatives.html">Alternatives</a>
+<a href="changelog.html" aria-current="page">Changelog</a>
+<a href="contributing.html">Contributing</a>
+<a href="security.html">Security</a>
+</div></aside>
+    <main class="article" id="content">
+      <h1 id="changelog">Changelog</h1>
+<p>Notable changes to ChangeSafety are recorded here. The format follows
+<a href="https://keepachangelog.com/en/1.1.0/">Keep a Changelog</a>. While the version is
+0.x, any minor release may include breaking changes.</p>
+<h2 id="unreleased"><span class="hnum">1</span> Unreleased</h2>
+<h3 id="added"><span class="hnum">1.1</span> Added</h3>
+<ul>
+<li>Per-test selection for local <code>check</code> and <code>verify</code>. The default is shadow:
+  the full suite still runs, and the report shows which tests would have
+  been chosen. Set <code>test_selection: selected</code> in the approval file to run
+  only those tests. A missing recording or a selector error runs every test.
+  See <code>docs/test-selection.md</code>. Clean score on unused projects: 97/100
+  caught, 79/100 fully safe.</li>
+<li><code>changesafety check</code>, which analyzes, plans, and verifies one change and
+  prints a short result. <code>--base</code> and <code>--head</code> default to <code>HEAD~1</code> and <code>HEAD</code>.</li>
+<li>Friendlier command-line help: grouped commands, flag descriptions, examples,
+  <code>--json</code>, <code>CHANGESAFETY_APPROVAL</code>, and <code>NO_COLOR</code>.</li>
+<li>
+<p>A landing page and docs site. Build it with <code>python3.13 scripts/build_site.py</code>.</p>
+</li>
+<li>
+<p>Experimental <code>verify --record-usage</code>, which records the files each test file
+  uses and reports, for advice only, which test files an earlier recording
+  would have selected. See <code>docs/usage-recording.md</code> and
+  <code>examples/usage_demo.py</code>.</p>
+</li>
+<li><code>examples/quickstart.py</code>, which runs the whole local flow in one command,
+  and <code>examples/minimal/changesafety.yaml</code>.</li>
+<li><code>scripts/clean_room.py</code>, which times a fresh install and first run.</li>
+<li>An optional read-only dashboard in <code>dashboard/</code>, with
+  <code>examples/dashboard_demo.py</code>.</li>
+<li><code>GET /v1/runs</code> and <code>GET /v1/runs/{id}/view</code> for the dashboard.</li>
+<li>A comparison with existing tools in <code>docs/alternatives.md</code>.</li>
+<li><code>scripts/audit_deps.py</code>, which checks pinned Python packages for known
+  vulnerabilities. CI runs it.</li>
+<li>Full dependency explanations, with line numbers and import statements, and
+  gaps that need fallback evidence in the dashboard and its view.</li>
+<li><code>changesafety summary</code> and <code>GET /v1/runs/{id}/summary</code>, showing progress,
+  timing, retries, coverage gaps, and fault results for one run.</li>
+<li>Optional OpenTelemetry traces and metrics (<code>--telemetry</code>,
+  <code>CHANGESAFETY_TELEMETRY</code>, and the <code>telemetry</code> extra).</li>
+<li>JSON logs for the coordinator and workers (<code>--log-format json</code>).</li>
+<li><code>examples/ci_verdicts.py</code>, which checks the exit code of every verdict.</li>
+</ul>
+<h3 id="changed"><span class="hnum">1.2</span> Changed</h3>
+<ul>
+<li><code>analyze</code>, <code>plan</code>, <code>approval-template</code>, and <code>check</code> default <code>--base</code> to
+  <code>HEAD~1</code> and <code>--head</code> to <code>HEAD</code>.</li>
+<li>The dashboard refuses to send the API token over plain HTTP to another
+  machine and gives up on a silent coordinator after 15 seconds
+  (<code>CHANGESAFETY_TIMEOUT_SECONDS</code>).</li>
+<li>Canceled runs are labeled as canceled, and explanation labels read in the
+  direction of impact.</li>
+<li>Database migration <code>005_dashboard.sql</code> adds an index and
+  <code>attempts.finished_ms</code>. Run <code>changesafety migrate</code> before starting the
+  upgraded coordinator.</li>
+<li>A finished run's summary now reports the time until it finished. Before, the
+  elapsed time kept growing after the run ended.</li>
+<li>The public repository is <code>skandvj/changesafety</code>. The old
+  <code>skandvj/changesafety-py</code> URL redirects.</li>
+<li>Database migration <code>004_observability.sql</code> adds two columns. Run
+  <code>changesafety migrate</code> before starting the upgraded coordinator.</li>
+<li><code>serve</code> now cleans up and exits normally on SIGTERM.</li>
+</ul>
+<h3 id="fixed"><span class="hnum">1.3</span> Fixed</h3>
+<ul>
+<li>pytest checks now import code from the checked commit's source roots. Before,
+  a copy of the same package installed beside ChangeSafety could be tested in
+  its place and produce a false PASS. If a module defined in the checkout is
+  still loaded from elsewhere, the result is UNSUPPORTED. Plans created by
+  earlier versions must be created again, and remote workers must be upgraded.</li>
+<li>The dashboard no longer says every required check passed while a run is
+  still in progress.</li>
+<li>Informational flags are no longer colored as INCONCLUSIVE, and violations
+  and blockers appear once on finished runs.</li>
+<li>Artifact links work when a file name contains characters such as <code>#</code> or <code>?</code>.</li>
+</ul>
+<h2 id="060-2026-12-29">0.6.0 - 2026-12-29</h2>
+<p>First public release.</p>
+<h3 id="added_1"><span class="hnum">2.1</span> Added</h3>
+<ul>
+<li>Impact analysis between two Git commits, with an explanation path for each
+  affected file and visible coverage gaps.</li>
+<li>Classification of all tracked files and declared dependencies between them
+  (manifest v2).</li>
+<li>Deterministic verification plans, an approval file kept outside the
+  repository, and detection of weakened required checks.</li>
+<li>Local pytest execution with PASS, FAIL, INCONCLUSIVE, and ERROR verdicts,
+  JSON evidence, and JUnit output.</li>
+<li>Durable runs in PostgreSQL with an HTTP coordinator, leases, fencing tokens,
+  and bounded retries.</li>
+<li>Remote workers over gRPC with connection pooling and server-side waiting.</li>
+<li>Optional work delivery through Redis Streams.</li>
+<li>FailSpec resilience checks in disposable Docker containers using Toxiproxy.</li>
+</ul>
+      <nav class="pager">
+<a href="alternatives.html"><span>Previous</span>Alternatives</a>
+<a class="next" href="contributing.html"><span>Next</span>Contributing</a>
+</nav>
+    </main>
+    <aside class="toc"><h2>On this page</h2>
+<a href="#unreleased" class="top"><span>1</span>Unreleased</a>
+<a href="#added" class="sub"><span>1.1</span>Added</a>
+<a href="#changed" class="sub"><span>1.2</span>Changed</a>
+<a href="#fixed" class="sub"><span>1.3</span>Fixed</a>
+<a href="#060-2026-12-29" class="top">0.6.0 - 2026-12-29</a>
+<a href="#added_1" class="sub"><span>2.1</span>Added</a></aside>
+  </div>
+  <footer class="foot">
+  <div class="foot-brand">
+    <a class="brand" href="../index.html">
+      <svg class="mark" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><rect x="14.5" y="13.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><path d="M9.5 7h5.2c1.4 0 2.3.9 2.3 2.3V13.5" stroke="currentColor" stroke-width="1.5"/></svg>
+      ChangeSafety
+    </a>
+    <p>Maps a Git change, chooses its tests, and shows what a shorter CI run would miss.</p>
+  </div>
+  <div class="foot-cols">
+    <div>
+      <h2>Docs</h2>
+      <a href="../docs/index.html">Overview</a>
+      <a href="../docs/getting-started.html">Getting started</a>
+      <a href="../docs/test-selection.html">Test selection</a>
+      <a href="../docs/benchmark-method.html">Benchmarks</a>
+    </div>
+    <div>
+      <h2>Project</h2>
+      <a href="https://github.com/skandvj/changesafety">GitHub</a>
+      <a href="../docs/contributing.html">Contributing</a>
+      <a href="../docs/security.html">Security</a>
+      <a href="../docs/changelog.html">Changelog</a>
+    </div>
+    <div>
+      <h2>Use</h2>
+      <a href="../index.html#github-actions">GitHub Actions</a>
+      <a href="../docs/threat-model.html">Threat model</a>
+      <a href="../docs/architecture.html">How it works</a>
+    </div>
+  </div>
+  <div class="foot-base">
+    <span>Apache 2.0 · Built by Skand Vijay</span>
+    <span>Early software · Python 3.13 · macOS or Linux</span>
+  </div>
+</footer>
+  <script src="../assets/site.js"></script>
+</body>
+</html>

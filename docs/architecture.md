@@ -3,6 +3,99 @@
 ChangeSafety has three layers. The analysis and planning core is shared by
 every mode. Checks then run either inside one local process or through a
 coordinator that hands them to workers.
+The [dependency graph](graph-semantics.md) is built from imports.
+
+<figure class="dag-walk">
+  <figcaption>Greenhouse example · soil.py changed</figcaption>
+  <ol>
+    <li>
+      <span>01</span>
+      <div>
+        <strong>Read the two commits</strong>
+        <p>Git objects only. Python files are parsed. The repository is not executed.</p>
+      </div>
+    </li>
+    <li>
+      <span>02</span>
+      <div>
+        <strong>Build the DAG</strong>
+        <p>Each import is an edge. If A imports B, a change to B can affect A.</p>
+        <div class="dag-chain">
+          <b class="hit">soil.py</b>
+          <i>imported by</i>
+          <b class="hit">schedule.py</b>
+          <i>imported by</i>
+          <b class="hit">irrigation.py</b>
+          <b class="off">units.py</b>
+          <b class="off">alerts.py</b>
+        </div>
+      </div>
+    </li>
+    <li>
+      <span>03</span>
+      <div>
+        <strong>Walk from the change</strong>
+        <p><code>soil.py</code> changed. Search follows dependents: soil, then schedule, then irrigation.</p>
+      </div>
+    </li>
+    <li>
+      <span>04</span>
+      <div>
+        <strong>Choose checks, then tests</strong>
+        <p>Affected components select their checks. After a recording, tests that never touched those files can be skipped.</p>
+        <div class="dag-picks">
+          <span class="on">soil-unit</span>
+          <span class="on">schedule-unit</span>
+          <span class="on">irrigation-unit</span>
+          <span class="on">irrigation-integration</span>
+          <span class="off">units-unit</span>
+          <span class="off">alerts-unit</span>
+        </div>
+      </div>
+    </li>
+  </ol>
+</figure>
+
+`analyze` reports impact and does not run tests:
+
+```terminal
+$ changesafety analyze --repo /path/to/repo --base HEAD~1 --head HEAD
+notice: only committed content is analyzed; uncommitted changes are ignored.
+ChangeSafety analysis (facts only, no verdict)
+Base: 0b532a7962b615212117f1222d38232adcdf81a3
+Head: c307d54e999b50a5e15b2d51b0ebfdbd07feb7c7
+Comparison: direct
+
+Changed files (1)
+  modified     src/greenhouse/soil.py
+
+Affected modules (3)
+  src/greenhouse/irrigation.py
+      src/greenhouse/irrigation.py imports src/greenhouse/schedule.py  (line 1: from . import schedule)
+      src/greenhouse/schedule.py imports src/greenhouse/soil.py  (line 1: from greenhouse.soil import moisture_ok)
+      because: modified file src/greenhouse/soil.py
+  src/greenhouse/schedule.py
+      src/greenhouse/schedule.py imports src/greenhouse/soil.py  (line 1: from greenhouse.soil import moisture_ok)
+      because: modified file src/greenhouse/soil.py
+  src/greenhouse/soil.py
+      because: modified file src/greenhouse/soil.py
+
+Affected components (3)
+  irrigation
+      [irrigation] contains src/greenhouse/irrigation.py
+      src/greenhouse/irrigation.py imports src/greenhouse/schedule.py  (line 1: from . import schedule)
+      src/greenhouse/schedule.py imports src/greenhouse/soil.py  (line 1: from greenhouse.soil import moisture_ok)
+      because: modified file src/greenhouse/soil.py
+  schedule
+      [schedule] contains src/greenhouse/schedule.py
+      src/greenhouse/schedule.py imports src/greenhouse/soil.py  (line 1: from greenhouse.soil import moisture_ok)
+      because: modified file src/greenhouse/soil.py
+  soil
+      [soil] contains src/greenhouse/soil.py
+      because: modified file src/greenhouse/soil.py
+```
+
+The full report also lists proposed checks, coverage, and limitations.
 
 ```mermaid
 flowchart LR
@@ -87,16 +180,16 @@ stable IDs. See [contracts](contracts.md).
 
 ## Test selection
 
-Local runs record a pytest full suite. Later runs choose tests from that
-recording and the committed change. Shadow mode still runs every test.
+Local runs record a [pytest](https://docs.pytest.org/en/stable/) full suite. Later runs choose tests from that
+[recording](test-selection.md) and the committed change. [Shadow](test-selection.md) mode still runs every test.
 Selected mode is opt-in. See [ADR 0019](adr/0019-test-selection.md).
 
 ## Recorded usage
 
-In local shadow runs, an optional pytest plugin records which files each test
+In local shadow runs, an optional [pytest](https://docs.pytest.org/en/stable/) plugin records which files each test
 file uses. After the verdict is computed, the runner compares the full suite
-with a prediction based on an earlier recording and attaches the result to
-the run record. See [ADR 0018](adr/0018-recorded-usage.md).
+with a prediction based on an earlier [recording](usage-recording.md) and attaches the result to
+the run record. See [recorded usage](usage-recording.md) and [ADR 0018](adr/0018-recorded-usage.md).
 
 ```mermaid
 flowchart LR
@@ -111,7 +204,7 @@ flowchart LR
 
 ## Coordinator and local workers
 
-The coordinator stores runs in PostgreSQL. Several workers on the same machine
+The coordinator stores runs in [PostgreSQL](https://www.postgresql.org/docs/current/). Several workers on the same machine
 can claim tasks in parallel, and unfinished work survives a restart.
 
 ```mermaid
@@ -171,7 +264,7 @@ sequenceDiagram
 ## Work delivery
 
 By default the coordinator holds an idle worker's request and wakes it when
-work becomes ready in the same process. Redis Streams is an optional
+work becomes ready in the same process. [Redis Streams](https://redis.io/docs/latest/develop/data-types/streams/) is an optional
 alternative for delivering those wake-ups.
 
 ```mermaid
@@ -183,8 +276,8 @@ flowchart LR
 
 ## FailSpec
 
-FailSpec is an executor that runs a service in disposable containers and
-disturbs one of its dependencies.
+FailSpec is an executor that runs a service in [Docker](https://docs.docker.com/) containers and
+disturbs one of its dependencies. See [ADR 0013](adr/0013-failspec.md).
 
 ```mermaid
 flowchart LR
@@ -200,7 +293,7 @@ flowchart LR
 ## Observability
 
 Every layer reports through the `telemetry` facade. When enabled, an
-OpenTelemetry backend exports spans and metrics in the background. The
+[OpenTelemetry](https://opentelemetry.io/docs/) backend exports spans and metrics in the background. The
 coordinator emits its events after the database transaction commits. See
 [ADR 0015](adr/0015-observability.md).
 

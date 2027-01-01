@@ -1,0 +1,508 @@
+<header class="home-top">
+  <a class="brand" href="index.html">
+    <svg class="mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="2.5" y="3.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/>
+      <rect x="14.5" y="13.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/>
+      <path d="M9.5 7h5.2c1.4 0 2.3.9 2.3 2.3V13.5" stroke="currentColor" stroke-width="1.5"/>
+    </svg>
+    ChangeSafety
+  </a>
+  <div class="home-top-actions">
+    <a class="nav-github" href="https://github.com/skandvj/changesafety" aria-label="ChangeSafety on GitHub">
+      <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
+        <path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.65 7.65 0 0 1 8 3.58c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/>
+      </svg>
+    </a>
+  </div>
+</header>
+
+<div class="home-shell">
+  <nav class="home-index" aria-label="On this page">
+    <a href="#what"><span>[1]</span>What</a>
+    <a href="#how-it-works"><span>[2]</span>How</a>
+    <a href="#modes"><span>[3]</span>Modes</a>
+    <a href="#speed"><span>[4]</span>Speed</a>
+    <a href="#github-actions"><span>[5]</span>CI</a>
+    <a href="#start"><span>[6]</span>Start</a>
+    <a href="docs/index.html"><span>[7]</span>Docs</a>
+  </nav>
+
+  <main class="home" id="content">
+    <section class="hero-home">
+      <h1>When code changes, run what it needs</h1>
+      <p class="lede">ChangeSafety maps the impact, chooses the tests, and shows what a shorter CI run would miss.</p>
+      <div class="install">
+        <code>git clone https://github.com/skandvj/changesafety.git</code>
+        <button class="ghost" type="button" data-copy="git clone https://github.com/skandvj/changesafety.git">Copy</button>
+      </div>
+      <p class="hero-links">
+        <a href="#start">Get started</a>
+        <a href="docs/index.html">Read the docs</a>
+      </p>
+      <div class="term-window" data-terminal-title="changesafety check" data-terminal='["$ changesafety check --approval ../approval.yaml","notice: only committed content is analyzed; uncommitted changes are ignored.","notice: trusting head c307d54e999b50a5e15b2d51b0ebfdbd07feb7c7","ChangeSafety","  change   0b532a7962b6 → c307d54e999b","  mode     shadow","","Changed (1)","  modified     src/greenhouse/soil.py","","Affected (3)","  irrigation, schedule, soil","","Checks (5)","  SUCCESS       irrigation-unit","  SUCCESS       irrigation-integration","  SUCCESS       schedule-unit","  SUCCESS       soil-unit","  SUCCESS       @full-suite","","Shadow: selected 4 of 9 checks; failures missed by selection: 0","","Test selection (shadow): no earlier recording for this history","","PASS"]'></div>
+    </section>
+
+    <section class="home-section split" id="what">
+      <h2>What it does</h2>
+      <div>
+        <p class="lede">A change should not rerun the whole suite.</p>
+        <dl class="facts">
+          <div>
+            <dt>Impact first</dt>
+            <dd>Two commits in. The <a href="docs/architecture.html">impact</a> path from the change to each affected part.</dd>
+          </div>
+          <div>
+            <dt>Fewer tests</dt>
+            <dd>After one full <a href="docs/test-selection.html">recording</a>, later runs choose the tests that change needs.</dd>
+          </div>
+          <div>
+            <dt>Safe default</dt>
+            <dd><a href="docs/test-selection.html">Shadow</a> still runs every test and reports any failure a skip would miss.</dd>
+          </div>
+          <div>
+            <dt>No model in the loop</dt>
+            <dd>Analysis reads <a href="https://git-scm.com/doc" rel="noopener noreferrer">Git</a> objects. It does not send the repository to an AI.</dd>
+          </div>
+        </dl>
+        <p class="mode-note"><a href="https://docs.python.org/3.13/" rel="noopener noreferrer">Python</a> and <a href="https://docs.pytest.org/en/stable/" rel="noopener noreferrer">pytest</a> today. The graph and planner are language-neutral.</p>
+      </div>
+    </section>
+
+    <section class="home-section" id="how-it-works">
+      <h2>From change to verdict</h2>
+      <p class="lede">Greenhouse example. <code>src/greenhouse/soil.py</code> changed. The <a href="docs/graph-semantics.html">dependency graph</a> is built from imports, then walked from the change.</p>
+      <div class="stage" data-motion="pipeline" data-state="done">
+        <figure class="panel" data-git-diff>
+          <figcaption>1 · Change</figcaption>
+          <pre class="diff"><span class="diff-file">src/greenhouse/soil.py</span>
+<span class="diff-ctx"> def moisture_ok(pct):</span>
+<span class="diff-ctx">     return pct &gt;= 30</span>
+<span class="diff-add show" data-diff-add>+DRY_LIMIT = 20</span></pre>
+        </figure>
+        <figure class="panel" data-dep-graph>
+          <figcaption>2 · Impact</figcaption>
+          <svg class="graph" viewBox="0 0 320 220" role="img" aria-label="soil.py change reaches schedule.py and irrigation.py">
+            <path class="edge lit" data-edge="soil-schedule" d="M160 58 V92"/>
+            <path class="edge lit" data-edge="schedule-irrigation" d="M160 124 V158"/>
+            <path class="edge dim" d="M78 46 H118"/>
+            <path class="edge dim" d="M202 46 H242"/>
+            <g class="node hit lit" data-node="soil" transform="translate(118 28)">
+              <rect width="84" height="30"/>
+              <text x="42" y="19">soil.py</text>
+            </g>
+            <g class="node hit lit" data-node="schedule" transform="translate(104 92)">
+              <rect width="112" height="30"/>
+              <text x="56" y="19">schedule.py</text>
+            </g>
+            <g class="node hit lit" data-node="irrigation" transform="translate(98 158)">
+              <rect width="124" height="30"/>
+              <text x="62" y="19">irrigation.py</text>
+            </g>
+            <g class="node dim" transform="translate(18 28)">
+              <rect width="60" height="30"/>
+              <text x="30" y="19">units</text>
+            </g>
+            <g class="node dim" transform="translate(242 28)">
+              <rect width="60" height="30"/>
+              <text x="30" y="19">alerts</text>
+            </g>
+          </svg>
+        </figure>
+        <figure class="panel" data-exec-plan>
+          <figcaption>3 · Plan</figcaption>
+          <ul class="jobs">
+            <li class="on show" data-job="soil-unit">soil-unit</li>
+            <li class="on show" data-job="schedule-unit">schedule-unit</li>
+            <li class="on show" data-job="irrigation-unit">irrigation-unit</li>
+            <li class="on show" data-job="irrigation-integration">irrigation-integration</li>
+            <li class="off show" data-job="units-unit">units-unit</li>
+            <li class="off show" data-job="alerts-unit">alerts-unit</li>
+            <li class="shadow show" data-job="full-suite">@full-suite</li>
+          </ul>
+        </figure>
+      </div>
+    </section>
+
+    <section class="home-section split" id="modes">
+      <h2>Modes</h2>
+      <div>
+        <p class="lede">Two settings. Both start in <a href="docs/test-selection.html">shadow</a>.</p>
+        <div class="mode-board">
+          <div class="mode-board-head">
+            <span></span>
+            <span>Default · shadow</span>
+            <span>Optional · selected</span>
+          </div>
+          <div class="mode-board-row">
+            <strong>Checks</strong>
+            <p>Change checks, then the full suite.</p>
+            <p>Change checks only.</p>
+          </div>
+          <div class="mode-board-row">
+            <strong>Tests</strong>
+            <p>Every test. The report names the choice.</p>
+            <p>Chosen tests. No recording runs every test.</p>
+          </div>
+        </div>
+        <div class="mode-visual">
+          <figure class="panel">
+            <figcaption>Typical CI · every job</figcaption>
+            <ul class="jobs">
+              <li class="on show">units-unit</li>
+              <li class="on show">soil-unit</li>
+              <li class="on show">schedule-unit</li>
+              <li class="on show">irrigation-unit</li>
+              <li class="on show">alerts-unit</li>
+              <li class="on show">thresholds-unit</li>
+              <li class="on show">lighting-unit</li>
+              <li class="on show">plugins-unit</li>
+              <li class="on show">irrigation-integration</li>
+            </ul>
+          </figure>
+          <figure class="panel">
+            <figcaption>Default · shadow</figcaption>
+            <ul class="jobs">
+              <li class="on show">soil-unit</li>
+              <li class="on show">schedule-unit</li>
+              <li class="on show">irrigation-unit</li>
+              <li class="on show">irrigation-integration</li>
+              <li class="off show">units-unit</li>
+              <li class="off show">alerts-unit</li>
+              <li class="off show">thresholds-unit</li>
+              <li class="off show">lighting-unit</li>
+              <li class="off show">plugins-unit</li>
+              <li class="shadow show">@full-suite</li>
+            </ul>
+          </figure>
+          <figure class="panel">
+            <figcaption>Optional · selected checks</figcaption>
+            <ul class="jobs">
+              <li class="on show">soil-unit</li>
+              <li class="on show">schedule-unit</li>
+              <li class="on show">irrigation-unit</li>
+              <li class="on show">irrigation-integration</li>
+              <li class="off show">units-unit</li>
+              <li class="off show">alerts-unit</li>
+              <li class="off show">@full-suite</li>
+            </ul>
+          </figure>
+        </div>
+        <p class="mode-note"><a href="docs/test-selection.html">Selected</a> can cut CI time. Use it only after reports show no missed failures.</p>
+        <p class="hero-links"><a href="docs/test-selection.html">How test selection works</a></p>
+      </div>
+    </section>
+
+    <section class="home-section split" id="speed">
+      <h2>Speed</h2>
+      <div>
+        <p class="lede">ChangeSafety against every test today. Analysis stays cheap. Selected runs fewer tests.</p>
+        <div class="metric-row">
+          <div><strong>1.5 s</strong><span>ChangeSafety analysis · 3,000 modules</span></div>
+          <div><strong>71.2%</strong><span>Tests skipped by ChangeSafety</span></div>
+          <div><strong>97/100</strong><span>Bugs caught</span></div>
+          <div><strong>79/100</strong><span>Fully safe</span></div>
+        </div>
+        <figure class="chart-card">
+          <figcaption>Tests run if selected · unused projects</figcaption>
+          <div class="legend">
+            <span><i class="swatch cs"></i>ChangeSafety</span>
+            <span><i class="swatch suite"></i>Every test today</span>
+          </div>
+          <div class="cmp">
+            <div class="cmp-group">
+              <strong>falcon</strong>
+              <div class="cmp-pair">
+                <div class="cmp-line cs" role="img" aria-label="falcon ChangeSafety: 17.2% of tests">
+                  <b style="--w:17.2%"></b><em>17.2%</em>
+                </div>
+                <div class="cmp-line suite" role="img" aria-label="falcon every test today: 100% of tests">
+                  <b style="--w:100%"></b><em>100%</em>
+                </div>
+              </div>
+            </div>
+            <div class="cmp-group">
+              <strong>scikit-image</strong>
+              <div class="cmp-pair">
+                <div class="cmp-line cs" role="img" aria-label="scikit-image ChangeSafety: 20.7% of tests">
+                  <b style="--w:20.7%"></b><em>20.7%</em>
+                </div>
+                <div class="cmp-line suite" role="img" aria-label="scikit-image every test today: 100% of tests">
+                  <b style="--w:100%"></b><em>100%</em>
+                </div>
+              </div>
+            </div>
+            <div class="cmp-group">
+              <strong>healthchecks</strong>
+              <div class="cmp-pair">
+                <div class="cmp-line cs" role="img" aria-label="healthchecks ChangeSafety: 29.8% of tests">
+                  <b style="--w:29.8%"></b><em>29.8%</em>
+                </div>
+                <div class="cmp-line suite" role="img" aria-label="healthchecks every test today: 100% of tests">
+                  <b style="--w:100%"></b><em>100%</em>
+                </div>
+              </div>
+            </div>
+            <div class="cmp-group">
+              <strong>anyio</strong>
+              <div class="cmp-pair">
+                <div class="cmp-line cs" role="img" aria-label="anyio ChangeSafety: 35.1% of tests">
+                  <b style="--w:35.1%"></b><em>35.1%</em>
+                </div>
+                <div class="cmp-line suite" role="img" aria-label="anyio every test today: 100% of tests">
+                  <b style="--w:100%"></b><em>100%</em>
+                </div>
+              </div>
+            </div>
+            <div class="cmp-group">
+              <strong>patsy</strong>
+              <div class="cmp-pair">
+                <div class="cmp-line cs" role="img" aria-label="patsy ChangeSafety: 41.2% of tests">
+                  <b style="--w:41.2%"></b><em>41.2%</em>
+                </div>
+                <div class="cmp-line suite" role="img" aria-label="patsy every test today: 100% of tests">
+                  <b style="--w:100%"></b><em>100%</em>
+                </div>
+              </div>
+            </div>
+            <div class="cmp-group">
+              <strong>All five</strong>
+              <div class="cmp-pair">
+                <div class="cmp-line cs" role="img" aria-label="All five ChangeSafety: 28.8% of tests">
+                  <b style="--w:28.8%"></b><em>28.8%</em>
+                </div>
+                <div class="cmp-line suite" role="img" aria-label="All five every test today: 100% of tests">
+                  <b style="--w:100%"></b><em>100%</em>
+                </div>
+              </div>
+            </div>
+          </div>
+        </figure>
+        <figure class="chart-card">
+          <figcaption>Safety · unused projects</figcaption>
+          <div class="legend">
+            <span><i class="swatch cs"></i>Fully safe</span>
+            <span><i class="swatch partial"></i>Caught, some failing tests skipped</span>
+            <span><i class="swatch full"></i>Missed</span>
+          </div>
+          <div class="stack">
+            <div class="stack-row stack-key">
+              <strong></strong>
+              <span></span>
+              <em>caught · safe</em>
+            </div>
+            <div class="stack-row">
+              <strong>falcon</strong>
+              <div class="safe-track" role="img" aria-label="falcon: 20 of 20 caught, 13 of 20 fully safe">
+                <i class="safe" style="--w:65%"></i><i class="partial" style="--w:35%"></i>
+              </div>
+              <em>20/20 · 13/20</em>
+            </div>
+            <div class="stack-row">
+              <strong>scikit-image</strong>
+              <div class="safe-track" role="img" aria-label="scikit-image: 18 of 20 caught, 15 of 20 fully safe">
+                <i class="safe" style="--w:75%"></i><i class="partial" style="--w:15%"></i>
+              </div>
+              <em>18/20 · 15/20</em>
+            </div>
+            <div class="stack-row">
+              <strong>healthchecks</strong>
+              <div class="safe-track" role="img" aria-label="healthchecks: 20 of 20 caught, 16 of 20 fully safe">
+                <i class="safe" style="--w:80%"></i><i class="partial" style="--w:20%"></i>
+              </div>
+              <em>20/20 · 16/20</em>
+            </div>
+            <div class="stack-row">
+              <strong>anyio</strong>
+              <div class="safe-track" role="img" aria-label="anyio: 20 of 20 caught, 16 of 20 fully safe">
+                <i class="safe" style="--w:80%"></i><i class="partial" style="--w:20%"></i>
+              </div>
+              <em>20/20 · 16/20</em>
+            </div>
+            <div class="stack-row">
+              <strong>patsy</strong>
+              <div class="safe-track" role="img" aria-label="patsy: 19 of 20 caught, 19 of 20 fully safe">
+                <i class="safe" style="--w:95%"></i>
+              </div>
+              <em>19/20 · 19/20</em>
+            </div>
+            <div class="stack-row">
+              <strong>All five</strong>
+              <div class="safe-track" role="img" aria-label="All five: 97 of 100 caught, 79 of 100 fully safe">
+                <i class="safe" style="--w:79%"></i><i class="partial" style="--w:18%"></i>
+              </div>
+              <em>97/100 · 79/100</em>
+            </div>
+          </div>
+        </figure>
+        <figure class="chart-card">
+          <figcaption>ChangeSafety full analysis · synthetic DAG</figcaption>
+          <div class="cmp">
+            <div class="cmp-line cs"><span>200 modules</span><b style="--w:12.6%"></b><em>194 ms</em></div>
+            <div class="cmp-line cs"><span>1,000 modules</span><b style="--w:35%"></b><em>541 ms</em></div>
+            <div class="cmp-line cs"><span>3,000 modules</span><b style="--w:100%"></b><em>1,544 ms</em></div>
+          </div>
+        </figure>
+        <p class="mode-note"><a href="docs/test-selection.html">Shadow</a> still runs the full suite. <a href="docs/test-selection.html">Selected</a> is how CI time drops. <a href="docs/benchmark-method.html">Benchmarks</a> · <a href="docs/test-selection.html">Clean score</a></p>
+      </div>
+    </section>
+
+    <section class="home-section split" id="github-actions">
+      <h2>GitHub Actions</h2>
+      <div>
+        <p class="lede">Typical <a href="https://docs.github.com/actions" rel="noopener noreferrer">GitHub Actions</a> reruns every job. ChangeSafety shows what this change needs.</p>
+        <div class="ci-compare">
+          <figure class="ci-job">
+            <figcaption>
+              <span>Typical job</span>
+              <strong>checks</strong>
+            </figcaption>
+            <ol class="ci-run">
+              <li class="ok"><i></i>checkout</li>
+              <li class="ok"><i></i>pytest · every test</li>
+              <li class="ok"><i></i>lint</li>
+            </ol>
+            <p class="ci-verdict">All checks passed</p>
+            <dl class="ci-evidence empty">
+              <div><dt>Impact</dt><dd>—</dd></div>
+              <div><dt>Tests needed</dt><dd>—</dd></div>
+              <div><dt>Missed failures</dt><dd>—</dd></div>
+            </dl>
+          </figure>
+          <figure class="ci-job">
+            <figcaption>
+              <span>With ChangeSafety</span>
+              <strong>changesafety</strong>
+            </figcaption>
+            <ol class="ci-run">
+              <li class="ok"><i></i>checkout · fetch-depth: 0</li>
+              <li class="ok"><i></i>changesafety check</li>
+            </ol>
+            <div class="ci-report">
+              <p><span>Changed</span> src/greenhouse/soil.py</p>
+              <p class="path"><span>Affected</span> soil → schedule → irrigation</p>
+              <p><span>Checks</span> 4 of 9 · missed failures: 0</p>
+            </div>
+            <p class="ci-verdict pass">PASS · junit.xml · exit 0</p>
+            <dl class="ci-evidence">
+              <div><dt>Impact</dt><dd>3 modules</dd></div>
+              <div><dt>Checks needed</dt><dd>4 of 9</dd></div>
+              <div><dt>Missed failures</dt><dd>0</dd></div>
+            </dl>
+          </figure>
+        </div>
+        <p class="lede">Same <code>check</code> command. Full Git history.</p>
+        <dl class="exit-codes">
+          <div><dt>0</dt><dd>Pass</dd></div>
+          <div><dt>1</dt><dd>Fail</dd></div>
+          <div><dt>2</dt><dd>Inconclusive</dd></div>
+          <div><dt>3</dt><dd>Error</dd></div>
+          <div><dt>4</dt><dd>Invalid input</dd></div>
+        </dl>
+        <div class="term-static">
+          <div class="term-bar"><span></span><span></span><span></span><em>github actions</em></div>
+          <pre class="term-body"><span class="comment"># actions/checkout needs fetch-depth: 0 for HEAD~1</span>
+<span class="prompt">$</span> <span class="cmd">git clone https://github.com/skandvj/changesafety.git /tmp/changesafety</span>
+<span class="prompt">$</span> <span class="cmd">python -m pip install -r /tmp/changesafety/requirements-dev.lock</span>
+<span class="prompt">$</span> <span class="cmd">python -m pip install --no-build-isolation --no-deps /tmp/changesafety</span>
+<span class="prompt">$</span> <span class="cmd">changesafety check --approval "$CHANGESAFETY_APPROVAL"</span></pre>
+        </div>
+        <p class="hero-links">
+          <a href="https://github.com/skandvj/changesafety/blob/main/.github/workflows/changesafety-shadow.yml">changesafety-shadow.yml</a>
+          <a href="docs/observability.html">Logs and CI</a>
+        </p>
+      </div>
+    </section>
+
+    <section class="home-section split" id="start">
+      <h2>Get started</h2>
+      <div>
+        <p class="lede">From source. <a href="https://docs.python.org/3.13/" rel="noopener noreferrer">Python 3.13</a>, <a href="https://git-scm.com/doc" rel="noopener noreferrer">Git 2.45</a>, macOS or Linux.</p>
+        <ol class="start-steps">
+          <li>
+            <span>01</span>
+            <div>
+              <h3>Install</h3>
+              <div class="term-static">
+                <div class="term-bar"><span></span><span></span><span></span><em>install</em></div>
+                <pre class="term-body"><span class="prompt">$</span> <span class="cmd">git clone https://github.com/skandvj/changesafety.git</span>
+<span class="prompt">$</span> <span class="cmd">cd changesafety</span>
+<span class="prompt">$</span> <span class="cmd">python3.13 -m venv .venv</span>
+<span class="prompt">$</span> <span class="cmd">. .venv/bin/activate</span>
+<span class="prompt">$</span> <span class="cmd">pip install -r requirements-dev.lock</span>
+<span class="prompt">$</span> <span class="cmd">pip install --no-build-isolation --no-deps -e .</span></pre>
+              </div>
+            </div>
+          </li>
+          <li>
+            <span>02</span>
+            <div>
+              <h3>Run the example</h3>
+              <p>Throwaway repository. Prints a verdict.</p>
+              <div class="term-static">
+                <div class="term-bar"><span></span><span></span><span></span><em>quickstart</em></div>
+                <pre class="term-body"><span class="prompt">$</span> <span class="cmd">python examples/quickstart.py</span></pre>
+              </div>
+            </div>
+          </li>
+          <li>
+            <span>03</span>
+            <div>
+              <h3>Check a repository</h3>
+              <p>Review the <a href="docs/contracts.html">approval file</a>, then run <code>check</code>.</p>
+              <div class="term-static">
+                <div class="term-bar"><span></span><span></span><span></span><em>check</em></div>
+                <pre class="term-body"><span class="prompt">$</span> <span class="cmd">changesafety approval-template --repo /path/to/repo &gt; /tmp/approval.yaml</span>
+<span class="prompt">$</span> <span class="cmd">changesafety check --repo /path/to/repo --approval /tmp/approval.yaml</span></pre>
+              </div>
+            </div>
+          </li>
+        </ol>
+        <p class="hero-links">
+          <a href="docs/getting-started.html">Getting started</a>
+          <a href="docs/index.html">Documentation</a>
+        </p>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="foot-brand">
+    <a class="brand" href="index.html">
+      <svg class="mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect x="2.5" y="3.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/>
+        <rect x="14.5" y="13.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M9.5 7h5.2c1.4 0 2.3.9 2.3 2.3V13.5" stroke="currentColor" stroke-width="1.5"/>
+      </svg>
+      ChangeSafety
+    </a>
+    <p>Maps a Git change, chooses its tests, and shows what a shorter CI run would miss.</p>
+  </div>
+  <div class="foot-cols">
+    <div>
+      <h2>Docs</h2>
+      <a href="docs/index.html">Overview</a>
+      <a href="docs/getting-started.html">Getting started</a>
+      <a href="docs/test-selection.html">Test selection</a>
+      <a href="docs/benchmark-method.html">Benchmarks</a>
+    </div>
+    <div>
+      <h2>Project</h2>
+      <a href="https://github.com/skandvj/changesafety">GitHub</a>
+      <a href="docs/contributing.html">Contributing</a>
+      <a href="docs/security.html">Security</a>
+      <a href="docs/changelog.html">Changelog</a>
+    </div>
+    <div>
+      <h2>Use</h2>
+      <a href="#github-actions">GitHub Actions</a>
+      <a href="docs/threat-model.html">Threat model</a>
+      <a href="docs/architecture.html">How it works</a>
+    </div>
+  </div>
+  <div class="foot-base">
+    <span>Apache 2.0 · Built by Skand Vijay</span>
+    <span>Early software · Python 3.13 · macOS or Linux</span>
+  </div>
+</footer>

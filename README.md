@@ -4,9 +4,9 @@
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Python 3.13](https://img.shields.io/badge/python-3.13-blue.svg)](https://www.python.org/)
 
-ChangeSafety explains what a change between two Git commits may affect, plans
-the checks that should run, and runs approved checks in a clean copy of the
-head commit.
+ChangeSafety maps what a Git change can affect, chooses the tests that change
+needs, and returns a verdict. It plans the checks that should run, and runs
+approved checks in a clean copy of the head commit.
 
 - **Explained impact.** Each affected file comes with the dependency path that
   connects it to the change.

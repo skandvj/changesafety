@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Threat model · ChangeSafety</title>
+  <link rel="icon" href="../favicon.ico" sizes="any">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="home-top docs-top">
+    <a class="brand" href="../index.html">
+      <svg class="mark" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><rect x="14.5" y="13.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><path d="M9.5 7h5.2c1.4 0 2.3.9 2.3 2.3V13.5" stroke="currentColor" stroke-width="1.5"/></svg>
+      ChangeSafety
+    </a>
+    <div class="home-top-actions">
+      <a class="nav-github" href="https://github.com/skandvj/changesafety"
+         aria-label="ChangeSafety on GitHub">
+        <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.65 7.65 0 0 1 8 3.58c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+    </div>
+  </header>
+  <div class="docs">
+    <aside class="side"><button class="docs-menu" type="button" data-docs-menu aria-expanded="false">Browse docs</button>
+<div data-nav>
+<h2>Start</h2>
+<a href="index.html">Overview</a>
+<a href="getting-started.html">Getting started</a>
+<a href="test-selection.html">Test selection</a>
+<a href="usage-recording.html">Recorded usage</a>
+<h2>Use ChangeSafety</h2>
+<a href="reference.html">Manifest</a>
+<a href="contracts.html">Approval and results</a>
+<a href="observability.html">Logs and CI</a>
+<a href="dashboard.html">Dashboard</a>
+<h2>Design</h2>
+<a href="architecture.html">How it works</a>
+<a href="graph-semantics.html">Dependency graph</a>
+<a href="invariants.html">Guarantees</a>
+<a href="adr/index.html">Design decisions</a>
+<h2>Project</h2>
+<a href="threat-model.html" aria-current="page">Threat model</a>
+<a href="dependencies.html">Dependencies</a>
+<a href="benchmark-method.html">Benchmarks</a>
+<a href="alternatives.html">Alternatives</a>
+<a href="changelog.html">Changelog</a>
+<a href="contributing.html">Contributing</a>
+<a href="security.html">Security</a>
+</div></aside>
+    <main class="article" id="content">
+      <h1 id="threat-model">Threat model</h1>
+<p>Repository content is treated as untrusted data. The local machine, Git
+binary, and user account are trusted.</p>
+<table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Code execution through source</td>
+<td><code>ast.parse</code> only</td>
+</tr>
+<tr>
+<td>Code execution through YAML</td>
+<td>Safe loader; tags, anchors, aliases rejected</td>
+</tr>
+<tr>
+<td>Git hooks, filters, fsmonitor, diff drivers</td>
+<td>Allowlisted plumbing commands, hardening flags, no checkout or status</td>
+</tr>
+<tr>
+<td>Environment injection</td>
+<td>Fresh environment for every Git call</td>
+</tr>
+<tr>
+<td>Option injection through refs</td>
+<td>Leading <code>-</code>, <code>:</code>, whitespace rejected; <code>--end-of-options</code></td>
+</tr>
+<tr>
+<td>Network access</td>
+<td>Protocols disabled, lazy fetch off, partial clones rejected</td>
+</tr>
+<tr>
+<td>Object substitution</td>
+<td>Replace refs and grafts ignored</td>
+</tr>
+<tr>
+<td><code>git</code> planted in the working directory</td>
+<td>Relative <code>PATH</code> entries ignored</td>
+</tr>
+<tr>
+<td>Plugin loading</td>
+<td>Analyzers and executors registered in code</td>
+</tr>
+<tr>
+<td>Path escape</td>
+<td>Traversal rejected; symlinks and gitlinks never followed</td>
+</tr>
+<tr>
+<td>Resource exhaustion</td>
+<td>Versioned limits in <code>limits.py</code>, Git timeout and output cap</td>
+</tr>
+<tr>
+<td>Terminal spoofing</td>
+<td>Control characters in paths rejected; other unprintable text escaped</td>
+</tr>
+</tbody>
+</table>
+<h2 id="residual-risk"><span class="hnum">1</span> Residual risk</h2>
+<ul>
+<li><code>ast.parse</code> and Git process hostile input in the user's account. There is no
+  memory cap or sandbox.</li>
+<li>Many glob patterns combined with many files can be slow within the limits.</li>
+<li>Git still reads the repository's own config file, including <code>include</code> paths.</li>
+<li>A repository owned by another user is refused by Git's ownership check.</li>
+</ul>
+<h2 id="execution"><span class="hnum">2</span> Execution</h2>
+<p>Execution runs repository code <strong>with the invoking user's privileges</strong>. It is
+not a sandbox. The boundary is the decision to trust a commit.</p>
+<table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Self-approval through the manifest</td>
+<td>Approval and state must be outside the repository</td>
+</tr>
+<tr>
+<td>Swapped or revoked approval</td>
+<td>Plan rebuilt at verify time</td>
+</tr>
+<tr>
+<td>Argument injection</td>
+<td>Allowlisted flags, relative targets, no shell</td>
+</tr>
+<tr>
+<td>Leaked environment secrets</td>
+<td>Minimal environment</td>
+</tr>
+<tr>
+<td>Checkout filters and hooks</td>
+<td>Blobs written directly; symlinks refused</td>
+</tr>
+<tr>
+<td>Hung or runaway tests</td>
+<td>Timeout, process-group kill, output cap</td>
+</tr>
+<tr>
+<td>Tampered stored plan</td>
+<td>Digest verified</td>
+</tr>
+<tr>
+<td>Installed copy tested in place of the commit</td>
+<td>Source roots first on the import path; outside copies block success</td>
+</tr>
+</tbody>
+</table>
+<p>Residual: executed tests can reach the network, read and write the user's
+files including the approval file, forge their own results, and escape the
+process group. Child processes that tests start can still import an installed
+copy. <code>protected_ref</code> is only as trustworthy as the local refs. The
+CI workflow pins actions to commit SHAs and uses no secrets.</p>
+<h2 id="test-selection"><span class="hnum">3</span> Test selection</h2>
+<p>The per-test recorder runs inside the pytest process, so tests can alter a
+recording. In shadow mode a forged recording can change only the report. In
+selected mode it can change which tests run. A missing or unreadable
+recording runs every test. Recordings stay in the state directory.</p>
+<h2 id="recorded-usage"><span class="hnum">4</span> Recorded usage</h2>
+<p>The recorder runs inside the pytest process, so tests can alter or suppress
+what it records. Recordings are capped at 50 MB, checked for shape, and
+verified against their digest before reuse. The static fallback only parses
+source. A forged recording can change the advisory prediction and nothing
+else. The digest detects accidental damage. Anyone who can write to the state
+directory can replace both the recording and its digest. Recording adds overhead that can cause a
+timeout.</p>
+<h2 id="coordinator"><span class="hnum">5</span> Coordinator</h2>
+<p>The API binds to 127.0.0.1 and requires one shared bearer token. Anyone holding
+the token can attest any commit, so use <code>protected_ref</code> trust when callers are
+not the owner. Workers have full database access. There is no TLS, rate
+limiting, or per-user authorization. Executed tests run as the same user and
+could read the database socket or the server's environment.</p>
+<h2 id="remote-workers"><span class="hnum">6</span> Remote workers</h2>
+<table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Worker credential used on the client API</td>
+<td>Separate tokens</td>
+</tr>
+<tr>
+<td>One worker acting for another</td>
+<td>Per-worker session token; attempts checked against it</td>
+</tr>
+<tr>
+<td>Eavesdropping off host</td>
+<td>TLS required beyond loopback</td>
+</tr>
+<tr>
+<td>Forged provenance</td>
+<td>Coordinator fills identity fields from the plan</td>
+</tr>
+<tr>
+<td>Unsupported SUCCESS</td>
+<td>Case checks and recomputation from pytest events</td>
+</tr>
+<tr>
+<td>Path traversal in uploads or source</td>
+<td>Strict names; source paths validated; no links</td>
+</tr>
+<tr>
+<td>Oversized input</td>
+<td>Message, artifact, quota, and bundle limits</td>
+</tr>
+<tr>
+<td>Reading other runs' source</td>
+<td>Source served only for a live lease</td>
+</tr>
+</tbody>
+</table>
+<p>Residual risk: anyone with the enrollment token can register, claim any
+capability, and receive source. A dishonest worker can invent passing
+evidence. Session tokens do not expire and cannot be revoked individually.
+Tests still run as the worker's user and could read its memory. Artifacts
+backing evidence are kept forever.</p>
+<h2 id="redis"><span class="hnum">7</span> Redis</h2>
+<p>Only the coordinator connects to Redis. Stream entries carry identifiers and
+optional trace context. They grant nothing, so forged entries can waste work
+but cannot create a lease.
+Use a private network or <code>rediss://</code> with authentication. The URL is read from
+the environment and is not logged.</p>
+<h2 id="failspec"><span class="hnum">8</span> FailSpec</h2>
+<p>Contracts cannot name hosts, commands, or images. Faults apply only to
+containers created for that experiment. Containers drop capabilities, run as
+nobody, and have no mounts or outside route. The executor process itself
+controls Docker, which is root-equivalent on the host, so enable it only on
+machines meant for that. Containers are not a boundary for hostile code.</p>
+<h2 id="telemetry"><span class="hnum">9</span> Telemetry</h2>
+<p>Telemetry is off unless the operator sets a destination. Exported data and
+JSON logs contain identifiers, counts, and fixed values. Task IDs reveal check
+names. Malformed trace context is ignored, and context from workers or Redis
+cannot attach to another run's trace. Any client that can reach the API can
+create spans with POST requests. Collector credentials come from the
+environment and are not passed to test processes. <code>summary --coordinator</code>
+sends its token over plain HTTP only to localhost and follows no redirects.</p>
+<h2 id="dashboard"><span class="hnum">10</span> Dashboard</h2>
+<p>The dashboard server holds the API token and sends only GET requests to the
+coordinator, sends the token over plain HTTP only to localhost, follows no
+redirects, and limits how long each request waits. It listens on localhost
+and has no login, so any local user or program that can reach its port can
+read runs and artifacts. Pages escape repository text, cannot be framed, and
+download artifacts instead of showing them. The npm dependency tree is locked
+in <code>dashboard/package-lock.json</code>.</p>
+      <nav class="pager">
+<a href="adr/index.html"><span>Previous</span>Design decisions</a>
+<a class="next" href="dependencies.html"><span>Next</span>Dependencies</a>
+</nav>
+    </main>
+    <aside class="toc"><h2>On this page</h2>
+<a href="#residual-risk" class="top"><span>1</span>Residual risk</a>
+<a href="#execution" class="top"><span>2</span>Execution</a>
+<a href="#test-selection" class="top"><span>3</span>Test selection</a>
+<a href="#recorded-usage" class="top"><span>4</span>Recorded usage</a>
+<a href="#coordinator" class="top"><span>5</span>Coordinator</a>
+<a href="#remote-workers" class="top"><span>6</span>Remote workers</a>
+<a href="#redis" class="top"><span>7</span>Redis</a>
+<a href="#failspec" class="top"><span>8</span>FailSpec</a>
+<a href="#telemetry" class="top"><span>9</span>Telemetry</a>
+<a href="#dashboard" class="top"><span>10</span>Dashboard</a></aside>
+  </div>
+  <footer class="foot">
+  <div class="foot-brand">
+    <a class="brand" href="../index.html">
+      <svg class="mark" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><rect x="14.5" y="13.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><path d="M9.5 7h5.2c1.4 0 2.3.9 2.3 2.3V13.5" stroke="currentColor" stroke-width="1.5"/></svg>
+      ChangeSafety
+    </a>
+    <p>Maps a Git change, chooses its tests, and shows what a shorter CI run would miss.</p>
+  </div>
+  <div class="foot-cols">
+    <div>
+      <h2>Docs</h2>
+      <a href="../docs/index.html">Overview</a>
+      <a href="../docs/getting-started.html">Getting started</a>
+      <a href="../docs/test-selection.html">Test selection</a>
+      <a href="../docs/benchmark-method.html">Benchmarks</a>
+    </div>
+    <div>
+      <h2>Project</h2>
+      <a href="https://github.com/skandvj/changesafety">GitHub</a>
+      <a href="../docs/contributing.html">Contributing</a>
+      <a href="../docs/security.html">Security</a>
+      <a href="../docs/changelog.html">Changelog</a>
+    </div>
+    <div>
+      <h2>Use</h2>
+      <a href="../index.html#github-actions">GitHub Actions</a>
+      <a href="../docs/threat-model.html">Threat model</a>
+      <a href="../docs/architecture.html">How it works</a>
+    </div>
+  </div>
+  <div class="foot-base">
+    <span>Apache 2.0 · Built by Skand Vijay</span>
+    <span>Early software · Python 3.13 · macOS or Linux</span>
+  </div>
+</footer>
+  <script src="../assets/site.js"></script>
+</body>
+</html>

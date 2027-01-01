@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Logs and CI · ChangeSafety</title>
+  <link rel="icon" href="../favicon.ico" sizes="any">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="home-top docs-top">
+    <a class="brand" href="../index.html">
+      <svg class="mark" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><rect x="14.5" y="13.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><path d="M9.5 7h5.2c1.4 0 2.3.9 2.3 2.3V13.5" stroke="currentColor" stroke-width="1.5"/></svg>
+      ChangeSafety
+    </a>
+    <div class="home-top-actions">
+      <a class="nav-github" href="https://github.com/skandvj/changesafety"
+         aria-label="ChangeSafety on GitHub">
+        <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.65 7.65 0 0 1 8 3.58c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+    </div>
+  </header>
+  <div class="docs">
+    <aside class="side"><button class="docs-menu" type="button" data-docs-menu aria-expanded="false">Browse docs</button>
+<div data-nav>
+<h2>Start</h2>
+<a href="index.html">Overview</a>
+<a href="getting-started.html">Getting started</a>
+<a href="test-selection.html">Test selection</a>
+<a href="usage-recording.html">Recorded usage</a>
+<h2>Use ChangeSafety</h2>
+<a href="reference.html">Manifest</a>
+<a href="contracts.html">Approval and results</a>
+<a href="observability.html" aria-current="page">Logs and CI</a>
+<a href="dashboard.html">Dashboard</a>
+<h2>Design</h2>
+<a href="architecture.html">How it works</a>
+<a href="graph-semantics.html">Dependency graph</a>
+<a href="invariants.html">Guarantees</a>
+<a href="adr/index.html">Design decisions</a>
+<h2>Project</h2>
+<a href="threat-model.html">Threat model</a>
+<a href="dependencies.html">Dependencies</a>
+<a href="benchmark-method.html">Benchmarks</a>
+<a href="alternatives.html">Alternatives</a>
+<a href="changelog.html">Changelog</a>
+<a href="contributing.html">Contributing</a>
+<a href="security.html">Security</a>
+</div></aside>
+    <main class="article" id="content">
+      <h1 id="observability">Observability</h1>
+<p>There are three ways to see what ChangeSafety is doing.</p>
+<table>
+<thead>
+<tr>
+<th>You want to</th>
+<th>Use</th>
+<th>Setup</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>See how one run went</td>
+<td><code>changesafety summary</code></td>
+<td>None</td>
+</tr>
+<tr>
+<td>Search events across runs</td>
+<td>JSON logs</td>
+<td>One flag</td>
+</tr>
+<tr>
+<td>Follow a run across processes, chart trends, alert</td>
+<td>Traces and metrics</td>
+<td>A file or an OpenTelemetry backend</td>
+</tr>
+</tbody>
+</table>
+<p>Telemetry is off by default. ChangeSafety sends data only to the destination
+you configure.</p>
+<h2 id="run-summary"><span class="hnum">1</span> Run summary</h2>
+<div class="term-static"><div class="term-bar"><span></span><span></span><span></span><em>changesafety summary</em></div><pre class="term-body"><span class="prompt">$</span> <span class="cmd">changesafety summary RUN_ID --repo REPO</span>
+<span class="prompt">$</span> <span class="cmd">changesafety summary RUN_ID --coordinator http://127.0.0.1:8765 --wait 600</span></pre></div>
+<p>A local summary looks like this:</p>
+<div class="term-static"><div class="term-bar"><span></span><span></span><span></span><em>changesafety summary</em></div><pre class="term-body"><span class="prompt">$</span> <span class="cmd">changesafety summary run-4939c8310b7546e1abc9902ca2cf4540 --repo /path/to/repo</span>
+Run run-4939c8310b7546e1abc9902ca2cf4540
+State: FINISHED   Verdict: <span class="ok">PASS</span>   Elapsed: 1127 ms
+Progress: 5/5 tasks (<span class="ok">SUCCESS</span> 5)
+Execution: p50 210 ms, max 217 ms, total 1025 ms
+Attempts: 5   Retries: 0   Expired leases: 0   Rejected results: 0
+Coverage gaps: 0   Policy violations: 0
+
+  <span class="ok">SUCCESS</span>       irrigation-unit 210 ms
+  <span class="ok">SUCCESS</span>       irrigation-integration 189 ms
+  <span class="ok">SUCCESS</span>       schedule-unit 193 ms
+  <span class="ok">SUCCESS</span>       soil-unit 216 ms
+  <span class="ok">SUCCESS</span>       @full-suite 217 ms</pre></div>
+<p>The second form reads <code>CHANGESAFETY_API_TOKEN</code> and prints progress while it
+waits. The summary shows progress, queue wait, execution time, retries,
+expired leases, rejected results, coverage gaps, and failed fault experiments.
+<code>--format json</code> gives the same data for scripts. The exit code matches the
+verdict, or is 2 while the run is unfinished.</p>
+<p>The summary is built from stored records, so it works with telemetry off.</p>
+<h2 id="try-traces"><span class="hnum">2</span> Try traces</h2>
+<div class="term-static"><div class="term-bar"><span></span><span></span><span></span><em>python examples/remote_demo.py</em></div><pre class="term-body"><span class="prompt">$</span> <span class="cmd">python examples/remote_demo.py --telemetry</span></pre></div>
+<p>This runs the remote worker demo and prints a timeline of the run, including
+the attempt that died and the retry that replaced it.</p>
+<h2 id="turning-telemetry-on"><span class="hnum">3</span> Turning telemetry on</h2>
+<p>The setup in the README already installs the needed packages. Otherwise
+install the extra with <code>pip install -e '.[server,telemetry]'</code>.</p>
+<p>Pass <code>--telemetry TARGET</code> to <code>analyze</code>, <code>plan</code>, <code>verify</code>, <code>serve</code>, <code>worker</code>,
+or <code>remote-worker</code>, or set <code>CHANGESAFETY_TELEMETRY</code>. Enable it on the
+coordinator and on every worker.</p>
+<table>
+<thead>
+<tr>
+<th>Target</th>
+<th>Destination</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>off</code></td>
+<td>Nothing (default)</td>
+</tr>
+<tr>
+<td><code>file:PATH</code></td>
+<td>Append JSON lines to a local file</td>
+</tr>
+<tr>
+<td><code>otlp:http://HOST:4318</code></td>
+<td>An OTLP/HTTP receiver</td>
+</tr>
+<tr>
+<td><code>otlp</code></td>
+<td>The receiver named by <code>OTEL_EXPORTER_OTLP_ENDPOINT</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="a-local-file"><span class="hnum">3.1</span> A local file</h3>
+<div class="term-static"><div class="term-bar"><span></span><span></span><span></span><em>changesafety verify</em></div><pre class="term-body"><span class="prompt">$</span> <span class="cmd">changesafety verify ... --telemetry file:/tmp/trace.jsonl</span>
+<span class="prompt">$</span> <span class="cmd">jq -c &#x27;select(.type == &quot;span&quot;) | {name, duration_ms, attributes}&#x27; /tmp/trace.jsonl</span></pre></div>
+<p>Several processes can append to one file. New files are readable only by
+their owner. The file is never rotated.</p>
+<h3 id="viewing-traces-in-jaeger"><span class="hnum">3.2</span> Viewing traces in Jaeger</h3>
+<div class="term-static"><div class="term-bar"><span></span><span></span><span></span><em>docker run</em></div><pre class="term-body"><span class="prompt">$</span> <span class="cmd">docker run --rm -p 127.0.0.1:4318:4318 -p 127.0.0.1:16686:16686 jaegertracing/jaeger:2.23.0</span>
+<span class="prompt">$</span> <span class="cmd">python examples/remote_demo.py --telemetry otlp:http://127.0.0.1:4318</span></pre></div>
+<p>Open http://127.0.0.1:16686 and search for the trace ID printed by the
+summary. Jaeger shows traces only.</p>
+<h3 id="metrics-in-prometheus"><span class="hnum">3.3</span> Metrics in Prometheus</h3>
+<p>Start Prometheus 3 with <code>--web.enable-otlp-receiver</code> and use
+<code>--telemetry otlp:http://127.0.0.1:9090/api/v1/otlp</code>. Prometheus renames
+<code>changesafety.runs</code> to <code>changesafety_runs_total</code> and
+<code>changesafety.dispatch.lag</code> to <code>changesafety_dispatch_lag_seconds</code>.</p>
+<h3 id="your-own-backend"><span class="hnum">3.4</span> Your own backend</h3>
+<p>To keep both traces and metrics, point ChangeSafety at an OpenTelemetry
+Collector or any service that accepts OTLP over HTTP. For a hosted service:</p>
+<div class="term-static"><div class="term-bar"><span></span><span></span><span></span><em>export CHANGESAFETY_TELEMETRY=ot</em></div><pre class="term-body"><span class="prompt">$</span> <span class="cmd">export CHANGESAFETY_TELEMETRY=otlp</span>
+<span class="prompt">$</span> <span class="cmd">export OTEL_EXPORTER_OTLP_ENDPOINT=https://otlp.example.com</span>
+<span class="prompt">$</span> <span class="cmd">export OTEL_EXPORTER_OTLP_HEADERS=&quot;authorization=Bearer%20TOKEN&quot;</span></pre></div>
+<p>Credentials in the URL are refused. <code>OTEL_SERVICE_NAME</code> and
+<code>OTEL_RESOURCE_ATTRIBUTES</code> override the defaults. To keep a tenth of runs, set
+<code>OTEL_TRACES_SAMPLER=traceidratio</code> and <code>OTEL_TRACES_SAMPLER_ARG=0.1</code> on every
+process.</p>
+<h2 id="traces"><span class="hnum">4</span> Traces</h2>
+<p>Each run is one trace.</p>
+<pre><code class="language-text">run
+├─ queue.wait
+├─ dispatch.publish → dispatch.consume      (Redis only)
+├─ attempt
+│  ├─ source.prepare
+│  └─ worker.attempt
+│     ├─ source.fetch → rpc.fetch_source
+│     ├─ checkout
+│     ├─ execute → failspec.repetition → failspec.before, during, after
+│     ├─ artifact.upload → rpc.upload_artifact
+│     └─ complete → rpc.complete → artifacts.verify
+└─ policy.evaluate
+</code></pre>
+<p>Local runs have <code>analyze</code>, <code>plan.build</code>, and <code>attempt</code> directly under <code>run</code>.</p>
+<ul>
+<li>A retried attempt links to the attempt before it.</li>
+<li><code>run.submit</code> and <code>run</code> link to each other. Send a W3C <code>traceparent</code> header
+  to connect them to your own trace. GET requests are traced only with that
+  header.</li>
+<li>The <code>run</code> span is written when the run finishes.</li>
+<li>Infrastructure failures, timeouts, expired leases, and ERROR runs are marked
+  as errors. A failing test is a normal result.</li>
+</ul>
+<h2 id="metrics"><span class="hnum">5</span> Metrics</h2>
+<p>All names start with <code>changesafety.</code>. Durations are in seconds.</p>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Type</th>
+<th>Labels</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>runs</code></td>
+<td>counter</td>
+<td><code>state</code></td>
+<td>Finished runs: PASSED, FAILED, INCONCLUSIVE, ERROR, CANCELED</td>
+</tr>
+<tr>
+<td><code>attempts</code></td>
+<td>counter</td>
+<td><code>outcome</code>, <code>executor</code></td>
+<td>Finished attempts</td>
+</tr>
+<tr>
+<td><code>retries</code></td>
+<td>counter</td>
+<td><code>reason</code></td>
+<td>Retries after <code>infra</code> failure or an <code>expired</code> lease</td>
+</tr>
+<tr>
+<td><code>lease_expirations</code></td>
+<td>counter</td>
+<td></td>
+<td>Leases that ran out</td>
+</tr>
+<tr>
+<td><code>rejected_completions</code></td>
+<td>counter</td>
+<td><code>reason</code></td>
+<td><code>stale</code> or <code>conflict</code> results</td>
+</tr>
+<tr>
+<td><code>coverage_gaps</code></td>
+<td>counter</td>
+<td><code>kind</code></td>
+<td>Uncovered gaps in finished runs</td>
+</tr>
+<tr>
+<td><code>fault_assertions</code></td>
+<td>counter</td>
+<td><code>assertion</code>, <code>result</code></td>
+<td>FailSpec assertion results</td>
+</tr>
+<tr>
+<td><code>dispatch_events</code></td>
+<td>counter</td>
+<td><code>event</code></td>
+<td>Redis delivery events</td>
+</tr>
+<tr>
+<td><code>graph_build.duration</code></td>
+<td>histogram</td>
+<td><code>side</code></td>
+<td>Building one dependency graph</td>
+</tr>
+<tr>
+<td><code>plan.duration</code></td>
+<td>histogram</td>
+<td></td>
+<td>Analysis and planning</td>
+</tr>
+<tr>
+<td><code>dispatch.lag</code></td>
+<td>histogram</td>
+<td></td>
+<td>From ready to leased</td>
+</tr>
+<tr>
+<td><code>execution.duration</code></td>
+<td>histogram</td>
+<td><code>executor</code></td>
+<td>Running one check</td>
+</tr>
+<tr>
+<td><code>run.duration</code></td>
+<td>histogram</td>
+<td><code>state</code></td>
+<td>Whole run</td>
+</tr>
+<tr>
+<td><code>recovery.delay</code></td>
+<td>histogram</td>
+<td></td>
+<td>From lease expiry to recovery</td>
+</tr>
+<tr>
+<td><code>artifact_upload.duration</code></td>
+<td>histogram</td>
+<td></td>
+<td>Uploading one artifact</td>
+</tr>
+<tr>
+<td><code>tasks</code></td>
+<td>gauge</td>
+<td><code>state</code></td>
+<td>READY, RETRY_WAIT, and LEASED tasks</td>
+</tr>
+<tr>
+<td><code>oldest_ready.age</code></td>
+<td>gauge</td>
+<td></td>
+<td>Wait of the oldest ready task</td>
+</tr>
+<tr>
+<td><code>worker.capacity</code></td>
+<td>gauge</td>
+<td></td>
+<td>Slots on recently seen remote workers</td>
+</tr>
+<tr>
+<td><code>outbox.backlog</code></td>
+<td>gauge</td>
+<td></td>
+<td>Unpublished Redis hints</td>
+</tr>
+</tbody>
+</table>
+<p><code>serve</code> samples gauges every 10 seconds. Labels never contain run, task, or
+worker IDs.</p>
+<p>Useful alerts: <code>oldest_ready.age</code> staying high, <code>lease_expirations</code> rising,
+and a growing share of <code>runs</code> in ERROR.</p>
+<h2 id="json-logs"><span class="hnum">6</span> JSON logs</h2>
+<p>Add <code>--log-format json</code> to <code>serve</code>, <code>worker</code>, or <code>remote-worker</code>, or set
+<code>CHANGESAFETY_LOG_FORMAT=json</code>. Logs go to standard error, one object per line.</p>
+<pre><code class="language-json">{&quot;time&quot;: &quot;2026-12-29T12:00:00.000+00:00&quot;, &quot;level&quot;: &quot;info&quot;, &quot;service&quot;: &quot;changesafety-coordinator&quot;, &quot;event&quot;: &quot;attempt_finished&quot;, &quot;run_id&quot;: &quot;run-...&quot;, &quot;task_id&quot;: &quot;soil-unit&quot;, &quot;attempt&quot;: 1, &quot;worker_id&quot;: &quot;...&quot;, &quot;outcome&quot;: &quot;SUCCESS&quot;}
+</code></pre>
+<p>Events include <code>run_created</code>, <code>task_leased</code>, <code>attempt_finished</code>,
+<code>retry_scheduled</code>, <code>completion_rejected</code>, <code>run_finished</code>, and
+<code>attempt_reported</code>. With telemetry on, lines also carry <code>trace_id</code> and
+<code>span_id</code>. Warnings include only the error type. Switch to text logs when you
+need the full message.</p>
+<h2 id="privacy"><span class="hnum">7</span> Privacy</h2>
+<p>Traces, metrics, and JSON logs leave out source code, file paths, check
+arguments, test output, failure reasons, error messages, and tokens. They do
+include task IDs, which come from the check names in <code>changesafety.yaml</code>.</p>
+<h2 id="reliability-and-cost"><span class="hnum">8</span> Reliability and cost</h2>
+<p>If the backend is down, runs continue and verdicts stay the same. One warning
+is printed, excess spans are dropped, and exiting can take up to 5 seconds
+longer. Use stored evidence for audits, because telemetry can lose data.</p>
+<p>In a synthetic benchmark, a span cost about 16 µs and throughput of empty
+tasks fell about 6%. See <a href="benchmark-method.html#telemetry-overhead">benchmarks</a>.</p>
+<h2 id="ci"><span class="hnum">9</span> CI</h2>
+<p><code>python examples/ci_verdicts.py OUTPUT_DIR</code> produces every verdict and checks
+its exit code. A pipeline can react to each one:</p>
+<div class="term-static"><div class="term-bar"><span></span><span></span><span></span><em>code=0</em></div><pre class="term-body"><span class="prompt">$</span> <span class="cmd">code=0</span>
+<span class="prompt">$</span> <span class="cmd">changesafety verify --repo . --local --plan &quot;$PLAN&quot; --approval &quot;$APPROVAL&quot; \</span>
+<span class="prompt">$</span> <span class="cmd">  --trust-head &quot;$SHA&quot; --telemetry &quot;file:$PWD/trace.jsonl&quot; || code=$?</span>
+<span class="prompt">$</span> <span class="cmd">case $code in</span>
+<span class="prompt">$</span> <span class="cmd">  0) echo &quot;passed&quot; ;;</span>
+<span class="prompt">$</span> <span class="cmd">  1) echo &quot;the change broke something&quot; ;;</span>
+<span class="prompt">$</span> <span class="cmd">  2) echo &quot;not enough evidence; needs review&quot; ;;</span>
+<span class="prompt">$</span> <span class="cmd">  3) echo &quot;infrastructure problem; retry the job&quot; ;;</span>
+<span class="prompt">$</span> <span class="cmd">  *) echo &quot;bad configuration&quot; ;;</span>
+<span class="prompt">$</span> <span class="cmd">esac</span>
+<span class="prompt">$</span> <span class="cmd">exit &quot;$code&quot;</span></pre></div>
+<p>Keep the approval file outside the change under review, and upload the run
+directory and trace file as build artifacts.</p>
+      <nav class="pager">
+<a href="contracts.html"><span>Previous</span>Approval and results</a>
+<a class="next" href="dashboard.html"><span>Next</span>Dashboard</a>
+</nav>
+    </main>
+    <aside class="toc"><h2>On this page</h2>
+<a href="#run-summary" class="top"><span>1</span>Run summary</a>
+<a href="#try-traces" class="top"><span>2</span>Try traces</a>
+<a href="#turning-telemetry-on" class="top"><span>3</span>Turning telemetry on</a>
+<a href="#a-local-file" class="sub"><span>3.1</span>A local file</a>
+<a href="#viewing-traces-in-jaeger" class="sub"><span>3.2</span>Viewing traces in Jaeger</a>
+<a href="#metrics-in-prometheus" class="sub"><span>3.3</span>Metrics in Prometheus</a>
+<a href="#your-own-backend" class="sub"><span>3.4</span>Your own backend</a>
+<a href="#traces" class="top"><span>4</span>Traces</a>
+<a href="#metrics" class="top"><span>5</span>Metrics</a>
+<a href="#json-logs" class="top"><span>6</span>JSON logs</a>
+<a href="#privacy" class="top"><span>7</span>Privacy</a>
+<a href="#reliability-and-cost" class="top"><span>8</span>Reliability and cost</a>
+<a href="#ci" class="top"><span>9</span>CI</a></aside>
+  </div>
+  <footer class="foot">
+  <div class="foot-brand">
+    <a class="brand" href="../index.html">
+      <svg class="mark" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><rect x="14.5" y="13.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><path d="M9.5 7h5.2c1.4 0 2.3.9 2.3 2.3V13.5" stroke="currentColor" stroke-width="1.5"/></svg>
+      ChangeSafety
+    </a>
+    <p>Maps a Git change, chooses its tests, and shows what a shorter CI run would miss.</p>
+  </div>
+  <div class="foot-cols">
+    <div>
+      <h2>Docs</h2>
+      <a href="../docs/index.html">Overview</a>
+      <a href="../docs/getting-started.html">Getting started</a>
+      <a href="../docs/test-selection.html">Test selection</a>
+      <a href="../docs/benchmark-method.html">Benchmarks</a>
+    </div>
+    <div>
+      <h2>Project</h2>
+      <a href="https://github.com/skandvj/changesafety">GitHub</a>
+      <a href="../docs/contributing.html">Contributing</a>
+      <a href="../docs/security.html">Security</a>
+      <a href="../docs/changelog.html">Changelog</a>
+    </div>
+    <div>
+      <h2>Use</h2>
+      <a href="../index.html#github-actions">GitHub Actions</a>
+      <a href="../docs/threat-model.html">Threat model</a>
+      <a href="../docs/architecture.html">How it works</a>
+    </div>
+  </div>
+  <div class="foot-base">
+    <span>Apache 2.0 · Built by Skand Vijay</span>
+    <span>Early software · Python 3.13 · macOS or Linux</span>
+  </div>
+</footer>
+  <script src="../assets/site.js"></script>
+</body>
+</html>
