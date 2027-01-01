@@ -93,8 +93,8 @@ Two settings. Both start in shadow.
 Selected can cut CI time. Use it only after reports show no missed failures.
 If there is no recording, or the selector fails, every test still runs.
 
-On five unused projects, the selector caught 97 of 100 planted bugs and was
-fully safe on 79 of 100. See [test selection](docs/test-selection.md).
+On five unused projects, the selector caught 99 of 100 planted bugs and was
+fully safe on 93 of 100. See [test selection](docs/test-selection.md).
 
 ## CI
 

@@ -22,7 +22,8 @@ need to choose whether a run may skip tests.
 
 **Clean score.** On falcon, healthchecks, anyio, patsy, and scikit-image:
 97/100 bugs caught, 79/100 fully safe, 71.2% of tests skipped on average.
-The earlier release targets were not met.
+The earlier release targets were not met. A later unused score of the
+current selector is on the [test selection](../test-selection.md) page.
 
 **Alternatives.**
 - Keep the selector out of the product until the targets are met. That
