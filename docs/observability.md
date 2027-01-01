@@ -228,6 +228,8 @@ directory and trace file as build artifacts.
 This repository's CI reads `.github/changesafety-approval.yaml` from the base
 commit, then runs `changesafety check` in shadow. Shadow still runs every
 test. If the base commit has no manifest yet, CI runs pytest instead.
+The first `main` run after the manifest landed used that pytest fallback.
+Later pull requests run the shadow check.
 
 Check runs committed files only, so the dashboard build is not present and
 those tests skip inside check. The approval file allows those skips. CI still

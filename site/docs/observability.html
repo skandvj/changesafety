@@ -360,7 +360,9 @@ its exit code. A pipeline can react to each one:</p>
 directory and trace file as build artifacts.</p>
 <p>This repository's CI reads <code>.github/changesafety-approval.yaml</code> from the base
 commit, then runs <code>changesafety check</code> in shadow. Shadow still runs every
-test. If the base commit has no manifest yet, CI runs pytest instead.</p>
+test. If the base commit has no manifest yet, CI runs pytest instead.
+The first <code>main</code> run after the manifest landed used that pytest fallback.
+Later pull requests run the shadow check.</p>
 <p>Check runs committed files only, so the dashboard build is not present and
 those tests skip inside check. The approval file allows those skips. CI still
 runs the dashboard tests after the dashboard is built.</p>
