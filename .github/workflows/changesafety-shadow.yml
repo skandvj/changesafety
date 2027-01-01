@@ -47,7 +47,9 @@ jobs:
           npm audit --audit-level=high
           npm run typecheck
           npm run build
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      - name: Prepare ChangeSafety state
+        run: mkdir -p "$RUNNER_TEMP/changesafety-state"
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ${{ runner.temp }}/changesafety-state
           key: changesafety-state-${{ github.ref }}-${{ github.sha }}
@@ -125,3 +127,9 @@ jobs:
         with:
           name: changesafety-evidence
           path: evidence/
+      - name: Save ChangeSafety state
+        if: always()
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ${{ runner.temp }}/changesafety-state
+          key: changesafety-state-${{ github.ref }}-${{ github.sha }}
