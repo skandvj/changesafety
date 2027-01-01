@@ -390,7 +390,7 @@ def page(
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ChangeSafety | When code changes, run what it needs</title>
   <meta name="description"
-        content="Maps a Git change, chooses its tests, and shows what a shorter CI run would miss.">
+        content="Maps the impact, chooses the tests the change needs, and returns a verdict.">
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
@@ -452,7 +452,7 @@ def docs_footer(prefix: str) -> str:
       {MARK_SVG}
       ChangeSafety
     </a>
-    <p>Maps a Git change, chooses its tests, and shows what a shorter CI run would miss.</p>
+    <p>Maps the impact, chooses the tests the change needs, and returns a verdict.</p>
   </div>
   <div class="foot-cols">
     <div>
