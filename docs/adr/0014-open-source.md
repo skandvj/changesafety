@@ -11,5 +11,5 @@ states the terms on which contributions are accepted.
 **Alternatives.** MIT (shorter, no explicit patent terms). GPL-3.0 (requires
 distributed derivatives to stay open source).
 
-**Trade-offs.** Installation is from source. The `Private :: Do Not Upload`
-classifier stays in `pyproject.toml` until a PyPI release is planned.
+**Trade-offs.** Source install remains available. A PyPI release is planned,
+so the `Private :: Do Not Upload` classifier is removed.

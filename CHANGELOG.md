@@ -6,6 +6,11 @@ Notable changes to ChangeSafety are recorded here. The format follows
 
 ## Unreleased
 
+### Changed
+
+- The package metadata no longer marks ChangeSafety as private. The first
+  PyPI upload will be 0.7.1.
+
 ## 0.7.0 - 2027-01-01
 
 ### Added
