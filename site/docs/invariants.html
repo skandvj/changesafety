@@ -29,6 +29,7 @@
 <h2>Start</h2>
 <a href="index.html">Overview</a>
 <a href="getting-started.html">Getting started</a>
+<a href="agents.html">Agents</a>
 <a href="test-selection.html">Test selection</a>
 <a href="usage-recording.html">Recorded usage</a>
 <h2>Use ChangeSafety</h2>
@@ -116,7 +117,8 @@
 <h2 id="specific-guarantees"><span class="hnum">1</span> Specific guarantees</h2>
 <ol>
 <li>Identical inputs produce identical reports and plan IDs.</li>
-<li>Analysis ignores the working tree and never executes source.</li>
+<li>Analysis ignores the working tree and never executes source, unless
+   <code>--worktree</code> asks for a local snapshot of uncommitted files.</li>
 <li>Every node reachable backward through either graph is reported.</li>
 <li>A report with any gap has coverage <code>UNKNOWN</code>.</li>
 <li>Removing a dependency in head cannot hide impact visible in base.</li>

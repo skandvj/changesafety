@@ -7,7 +7,7 @@ binary, and user account are trusted.
 |---|---|
 | Code execution through source | `ast.parse` only |
 | Code execution through YAML | Safe loader; tags, anchors, aliases rejected |
-| Git hooks, filters, fsmonitor, diff drivers | Allowlisted plumbing commands, hardening flags, no checkout or status |
+| Git hooks, filters, fsmonitor, diff drivers | Allowlisted plumbing commands, hardening flags, no checkout or status. `--worktree` reads files as data, hashes them with `--no-filters`, and writes a dangling commit without moving `HEAD` |
 | Environment injection | Fresh environment for every Git call |
 | Option injection through refs | Leading `-`, `:`, whitespace rejected; `--end-of-options` |
 | Network access | Protocols disabled, lazy fetch off, partial clones rejected |

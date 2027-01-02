@@ -2,6 +2,9 @@
 
 This file is for AI coding assistants working on ChangeSafety. Human
 contributors should start with [CONTRIBUTING.md](CONTRIBUTING.md).
+Agents that only need to verify a change in another repository should
+read [docs/agents.md](docs/agents.md). Claude Code should read
+[CLAUDE.md](CLAUDE.md), which imports this file.
 
 ## Setup and checks
 
@@ -16,6 +19,13 @@ ruff check && ruff format --check
 mypy
 pytest tests/unit tests/property   # quick
 pytest                             # full suite, a few minutes
+```
+
+To verify a user change:
+
+```sh
+changesafety check --approval ../approval.yaml --json
+changesafety check --approval ../approval.yaml --worktree --json
 ```
 
 Integration tests need PostgreSQL binaries on `PATH`, Redis tests need

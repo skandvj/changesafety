@@ -17,7 +17,7 @@ from changesafety.planning.dag import topo_order
 from changesafety.planning.downgrade import find_weakenings
 from changesafety.policy.approval import FULL_SUITE, Approval
 
-PLANNER_VERSION = "2"
+PLANNER_VERSION = "3"
 PLAN_SCHEMA = "changesafety.plan/v1"
 
 
@@ -263,6 +263,8 @@ def build_plan(
         "inputs": {
             "base": cmp["requested_base"], "head": cmp["head"]["commit"],
             "compare": cmp["mode"], "manifest_path": cmp["manifest_path"],
+            "source": cmp.get("source", "commit"),
+            "worktree_parent": cmp.get("worktree_parent"),
         },
         "effective_base": cmp["base"]["commit"],
         "repository": rep["repository"],
@@ -291,11 +293,14 @@ def make_plan(
     repo: Path, base: str, head: str, approval: Approval | None,
     specs: Mapping[str, ExecutorSpec], *, compare: str = "direct",
     manifest_path: str = DEFAULT_MANIFEST_PATH, registry: AnalyzerRegistry | None = None,
+    worktree: bool = False,
+    worktree_parent: str | None = None,
 ) -> tuple[dict[str, Any], Analysis]:  # fmt: skip
     with tel.timed("plan.duration"):
         with tel.span("analyze") as sp:
             analysis = run_analysis(repo, base, head, compare=compare,
-                                    manifest_path=manifest_path, registry=registry)  # fmt: skip
+                                    manifest_path=manifest_path, registry=registry,
+                                    worktree=worktree, worktree_parent=worktree_parent)  # fmt: skip
             sp.set(gaps=len(analysis.report["coverage"]["gaps"]))
         with tel.span("plan.build") as sp:
             plan = build_plan(analysis, approval, specs)

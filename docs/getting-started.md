@@ -59,7 +59,9 @@ changesafety check --repo /path/to/repo --approval /tmp/approval.yaml
 
 `check` compares `HEAD~1` with `HEAD` unless you pass `--base` and `--head`.
 It prints the changed files, the affected parts, the checks that ran, and the
-verdict. Add `--verbose` for the full report, or `--json` for scripts.
+verdict. Add `--verbose` for the full report, or `--json` for scripts and
+coding agents. If the files are not committed yet, add `--worktree` for a
+local check. See [agents](agents.md).
 
 A passing run from the built-in example looks like this:
 

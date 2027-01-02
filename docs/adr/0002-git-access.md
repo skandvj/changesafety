@@ -11,3 +11,6 @@
   report does not depend on where the clone lives. Unrelated forks of the same
   root share this identity.
 - The uncommitted-content notice goes to stderr for both output formats.
+- `--worktree` is opt-in. It snapshots the working tree into a dangling
+  commit and never moves `HEAD`. Default analysis still ignores uncommitted
+  files.

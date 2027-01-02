@@ -16,7 +16,8 @@
 ## Specific guarantees
 
 1. Identical inputs produce identical reports and plan IDs.
-2. Analysis ignores the working tree and never executes source.
+2. Analysis ignores the working tree and never executes source, unless
+   `--worktree` asks for a local snapshot of uncommitted files.
 3. Every node reachable backward through either graph is reported.
 4. A report with any gap has coverage `UNKNOWN`.
 5. Removing a dependency in head cannot hide impact visible in base.

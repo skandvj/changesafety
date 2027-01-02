@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agents · ChangeSafety</title>
+  <link rel="icon" href="../favicon.ico" sizes="any">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="home-top docs-top">
+    <a class="brand" href="../index.html">
+      <svg class="mark" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><rect x="14.5" y="13.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><path d="M9.5 7h5.2c1.4 0 2.3.9 2.3 2.3V13.5" stroke="currentColor" stroke-width="1.5"/></svg>
+      ChangeSafety
+    </a>
+    <div class="home-top-actions">
+      <a class="nav-github" href="https://github.com/skandvj/changesafety"
+         aria-label="ChangeSafety on GitHub">
+        <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.65 7.65 0 0 1 8 3.58c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+    </div>
+  </header>
+  <div class="docs">
+    <aside class="side"><button class="docs-menu" type="button" data-docs-menu aria-expanded="false">Browse docs</button>
+<div data-nav>
+<h2>Start</h2>
+<a href="index.html">Overview</a>
+<a href="getting-started.html">Getting started</a>
+<a href="agents.html" aria-current="page">Agents</a>
+<a href="test-selection.html">Test selection</a>
+<a href="usage-recording.html">Recorded usage</a>
+<h2>Use ChangeSafety</h2>
+<a href="reference.html">Manifest</a>
+<a href="contracts.html">Approval and results</a>
+<a href="observability.html">Logs and CI</a>
+<a href="dashboard.html">Dashboard</a>
+<h2>Design</h2>
+<a href="architecture.html">How it works</a>
+<a href="graph-semantics.html">Dependency graph</a>
+<a href="invariants.html">Guarantees</a>
+<a href="adr/index.html">Design decisions</a>
+<h2>Project</h2>
+<a href="threat-model.html">Threat model</a>
+<a href="dependencies.html">Dependencies</a>
+<a href="benchmark-method.html">Benchmarks</a>
+<a href="alternatives.html">Alternatives</a>
+<a href="changelog.html">Changelog</a>
+<a href="contributing.html">Contributing</a>
+<a href="security.html">Security</a>
+</div></aside>
+    <main class="article" id="content">
+      <h1 id="guide-for-agents-using-changesafety">Guide for agents using ChangeSafety</h1>
+<p>This page is for a coding agent, or a person driving one, that needs to
+verify a change. People changing ChangeSafety itself should read
+<a href="https://github.com/skandvj/changesafety/blob/main/AGENTS.md"><code>AGENTS.md</code></a>.</p>
+<h2 id="everyday-loop"><span class="hnum">1</span> Everyday loop</h2>
+<ol>
+<li>Keep the approval file outside the repository.</li>
+<li>If the files are not committed yet, add <code>--worktree</code>.</li>
+<li>Ask for JSON.</li>
+<li>Read <code>verdict</code>, <code>reasons</code>, and <code>next</code>. Do not scrape the human text.</li>
+</ol>
+<div class="term-static"><div class="term-bar"><span></span><span></span><span></span><em>changesafety check</em></div><pre class="term-body"><span class="prompt">$</span> <span class="cmd">changesafety check --approval ../approval.yaml --json</span>
+<span class="prompt">$</span> <span class="cmd">changesafety check --approval ../approval.yaml --worktree --json</span></pre></div>
+<p><code>--worktree</code> snapshots the current working tree into a dangling commit.
+It does not move <code>HEAD</code>. The report says <code>source: worktree</code>. That local
+result is not a CI verdict. After the commit exists, run <code>check</code> again
+without <code>--worktree</code>.</p>
+<p>Default <code>check</code> and CI still read committed Git objects only. Uncommitted
+edits are ignored unless <code>--worktree</code> is set.</p>
+<h2 id="json-fields-an-agent-should-use"><span class="hnum">2</span> JSON fields an agent should use</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>verdict</code></td>
+<td><code>PASS</code>, <code>FAIL</code>, <code>INCONCLUSIVE</code>, or <code>ERROR</code></td>
+</tr>
+<tr>
+<td><code>reasons</code></td>
+<td>Failed or blocked tasks, with the outcome and reason</td>
+</tr>
+<tr>
+<td><code>next</code></td>
+<td>The next action: fix, repair evidence, commit, or stop</td>
+</tr>
+<tr>
+<td><code>changed_files</code></td>
+<td>Paths in the compared change</td>
+</tr>
+<tr>
+<td><code>selected_tests</code></td>
+<td>Tests the selector would choose, when a recording exists</td>
+</tr>
+<tr>
+<td><code>shadow</code></td>
+<td>Failures a skip would have missed, while the full suite still ran</td>
+</tr>
+<tr>
+<td><code>source</code></td>
+<td><code>commit</code> or <code>worktree</code></td>
+</tr>
+</tbody>
+</table>
+<p>Exit codes stay: 0 pass, 1 fail, 2 inconclusive, 3 error, 4 invalid input.</p>
+<p>Progress lines go to stderr. JSON stays on stdout.</p>
+<h2 id="what-not-to-do"><span class="hnum">3</span> What not to do</h2>
+<ul>
+<li>Do not treat a <code>--worktree</code> pass as merge evidence.</li>
+<li>Do not put the approval file inside the repository.</li>
+<li>Do not skip the full suite unless the approval file says
+  <code>test_selection: selected</code> and you accept that a missed test can hide a
+  failure.</li>
+<li>Do not send the repository to a model to get a verdict. Analysis stays
+  local and deterministic.</li>
+</ul>
+      <nav class="pager">
+<a href="getting-started.html"><span>Previous</span>Getting started</a>
+<a class="next" href="test-selection.html"><span>Next</span>Test selection</a>
+</nav>
+    </main>
+    <aside class="toc"><h2>On this page</h2>
+<a href="#everyday-loop" class="top"><span>1</span>Everyday loop</a>
+<a href="#json-fields-an-agent-should-use" class="top"><span>2</span>JSON fields an agent should use</a>
+<a href="#what-not-to-do" class="top"><span>3</span>What not to do</a></aside>
+  </div>
+  <footer class="foot">
+  <div class="foot-brand">
+    <a class="brand" href="../index.html">
+      <svg class="mark" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><rect x="14.5" y="13.5" width="7" height="7" stroke="currentColor" stroke-width="1.5"/><path d="M9.5 7h5.2c1.4 0 2.3.9 2.3 2.3V13.5" stroke="currentColor" stroke-width="1.5"/></svg>
+      ChangeSafety
+    </a>
+    <p>Maps the impact, chooses the tests the change needs, and returns a verdict.</p>
+  </div>
+  <div class="foot-cols">
+    <div>
+      <h2>Docs</h2>
+      <a href="../docs/index.html">Overview</a>
+      <a href="../docs/getting-started.html">Getting started</a>
+      <a href="../docs/test-selection.html">Test selection</a>
+      <a href="../docs/benchmark-method.html">Benchmarks</a>
+    </div>
+    <div>
+      <h2>Project</h2>
+      <a href="https://github.com/skandvj/changesafety">GitHub</a>
+      <a href="../docs/contributing.html">Contributing</a>
+      <a href="../docs/security.html">Security</a>
+      <a href="../docs/changelog.html">Changelog</a>
+    </div>
+    <div>
+      <h2>Use</h2>
+      <a href="../index.html#github-actions">GitHub Actions</a>
+      <a href="../docs/threat-model.html">Threat model</a>
+      <a href="../docs/architecture.html">How it works</a>
+    </div>
+  </div>
+  <div class="foot-base">
+    <span>Apache 2.0 · Built by Skand Vijay</span>
+    <span>Early software · Python 3.13 · macOS or Linux</span>
+  </div>
+</footer>
+  <script src="../assets/site.js"></script>
+</body>
+</html>

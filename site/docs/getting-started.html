@@ -29,6 +29,7 @@
 <h2>Start</h2>
 <a href="index.html">Overview</a>
 <a href="getting-started.html" aria-current="page">Getting started</a>
+<a href="agents.html">Agents</a>
 <a href="test-selection.html">Test selection</a>
 <a href="usage-recording.html">Recorded usage</a>
 <h2>Use ChangeSafety</h2>
@@ -80,7 +81,9 @@ The <a href="reference.html">manifest reference</a> lists every field.</p>
 <div class="term-static"><div class="term-bar"><span></span><span></span><span></span><em>changesafety check</em></div><pre class="term-body"><span class="prompt">$</span> <span class="cmd">changesafety check --repo /path/to/repo --approval /tmp/approval.yaml</span></pre></div>
 <p><code>check</code> compares <code>HEAD~1</code> with <code>HEAD</code> unless you pass <code>--base</code> and <code>--head</code>.
 It prints the changed files, the affected parts, the checks that ran, and the
-verdict. Add <code>--verbose</code> for the full report, or <code>--json</code> for scripts.</p>
+verdict. Add <code>--verbose</code> for the full report, or <code>--json</code> for scripts and
+coding agents. If the files are not committed yet, add <code>--worktree</code> for a
+local check. See <a href="agents.html">agents</a>.</p>
 <p>A passing run from the built-in example looks like this:</p>
 <div class="term-static"><div class="term-bar"><span></span><span></span><span></span><em>changesafety check</em></div><pre class="term-body"><span class="prompt">$</span> <span class="cmd">changesafety check --repo /path/to/repo --approval /tmp/approval.yaml</span>
 <span class="notice">notice: only committed content is analyzed; uncommitted changes are ignored.</span>
@@ -212,7 +215,7 @@ and the report says which tests would have been chosen. See
 </ul>
       <nav class="pager">
 <a href="index.html"><span>Previous</span>Overview</a>
-<a class="next" href="test-selection.html"><span>Next</span>Test selection</a>
+<a class="next" href="agents.html"><span>Next</span>Agents</a>
 </nav>
     </main>
     <aside class="toc"><h2>On this page</h2>
