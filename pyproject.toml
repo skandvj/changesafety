@@ -4,14 +4,22 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "changesafety"
-version = "0.7.0"
+version = "0.7.1"
 description = "Change-impact analysis and trusted local verification"
 readme = "README.md"
 requires-python = ">=3.13,<3.14"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 dependencies = ["PyYAML==6.0.5", "pytest==9.2.0"]
-classifiers = ["Private :: Do Not Upload"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Operating System :: MacOS",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Software Development :: Testing",
+]
 
 [project.urls]
 Repository = "https://github.com/skandvj/changesafety"
