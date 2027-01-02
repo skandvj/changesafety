@@ -21,6 +21,7 @@ ignored_paths:
   - CONTRIBUTING.md
   - SECURITY.md
   - AGENTS.md
+  - CLAUDE.md
   - docs/**
   - site/**
 shared_inputs:
