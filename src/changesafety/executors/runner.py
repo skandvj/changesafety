@@ -97,8 +97,11 @@ def revalidate(
 ) -> tuple[dict[str, Any], Analysis]:  # fmt: skip
     """Rebuild a plan, which revalidates approval, analyzer, and executor versions."""
     i = stored["inputs"]
-    plan, analysis = make_plan(repo_path, i["base"], i["head"], approval, executors,
-                               compare=i["compare"], manifest_path=i["manifest_path"])  # fmt: skip
+    plan, analysis = make_plan(
+        repo_path, i["base"], i["head"], approval, executors,
+        compare=i["compare"], manifest_path=i["manifest_path"],
+        worktree_parent=i.get("worktree_parent"),
+    )  # fmt: skip
     if plan["plan_id"] != stored["plan_id"]:
         raise InputError("plan is stale: approval policy or analyzer changed; create a new plan")
     return plan, analysis
@@ -525,6 +528,7 @@ def _verify(
                 sel_mode,
                 prediction,
                 ran,
+                persist=analysis.report["comparison"].get("source") != "worktree",
             )
         except Exception as exc:
             run["selection"] = {

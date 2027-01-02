@@ -19,6 +19,9 @@ from changesafety.evidence.canonical import pretty
 from changesafety.evidence.render import render_plan, render_run, render_text, safe
 
 NOTICE = "notice: only committed content is analyzed; uncommitted changes are ignored."
+WORKTREE_NOTICE = (
+    "notice: analyzing uncommitted worktree files; this local check is not a CI verdict."
+)
 _GROUPS = (
     ("Everyday commands", (
         "check", "analyze", "approval-template", "plan", "verify", "report", "summary",
@@ -74,6 +77,7 @@ def _root_help(parser: argparse.ArgumentParser) -> str:
         "  # review that file, then:",
         "  changesafety check --approval ../approval.yaml",
         "  changesafety check --approval ../approval.yaml --json",
+        "  changesafety check --approval ../approval.yaml --worktree --json",
         "",
         "Defaults: --repo .  --base HEAD~1  --head HEAD",
         "JSON: --json, or --format json",
@@ -118,6 +122,9 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--manifest", default=DEFAULT_MANIFEST_PATH,
                        help=f"manifest path inside the repository "
                        f"(default: {DEFAULT_MANIFEST_PATH})")  # fmt: skip
+        p.add_argument("--worktree", action="store_true",
+                       help="analyze uncommitted files in the working tree "
+                       "(local agent loops; not a CI verdict)")  # fmt: skip
 
     def output(p: argparse.ArgumentParser, state: bool = True) -> None:
         if state:
@@ -158,6 +165,7 @@ def build_parser() -> argparse.ArgumentParser:
         "  changesafety check --approval ../approval.yaml\n"
         "  changesafety check --approval ../approval.yaml --base origin/main\n"
         "  changesafety check --approval ../approval.yaml --json\n"
+        "  changesafety check --approval ../approval.yaml --worktree --json\n"
         "  CHANGESAFETY_APPROVAL=../approval.yaml changesafety check\n",
     )
     revisions(ck)
@@ -328,7 +336,7 @@ def _verification(args: argparse.Namespace) -> int:
 
     if args.command == "approval-template":
         a = run_analysis(args.repo, args.base, args.head, compare=args.compare,
-                         manifest_path=args.manifest)  # fmt: skip
+                         manifest_path=args.manifest, worktree=args.worktree)  # fmt: skip
         sys.stdout.write(yaml.safe_dump(approval_template(a), sort_keys=False))
         return 0
     store = LocalStore(
@@ -344,9 +352,10 @@ def _verification(args: argparse.Namespace) -> int:
     if args.command == "plan":
         with tel.span("plan", root=True):
             doc, _ = make_plan(args.repo, args.base, args.head, approval, all_executors(),
-                               compare=args.compare, manifest_path=args.manifest)  # fmt: skip
+                               compare=args.compare, manifest_path=args.manifest,
+                               worktree=args.worktree)  # fmt: skip
         store.put_plan(doc)
-        print(NOTICE, file=sys.stderr)
+        print(WORKTREE_NOTICE if args.worktree else NOTICE, file=sys.stderr)
         sys.stdout.write(pretty(doc) if args.format == "json" else render_plan(doc))
         return 0
     doc = verify(args.repo, args.plan, approval, store, all_executors(),
@@ -405,7 +414,7 @@ def _dispatch(args: argparse.Namespace) -> int:
         if args.command == "check":
             from changesafety.cli import check
 
-            print(NOTICE, file=sys.stderr)
+            print(WORKTREE_NOTICE if args.worktree else NOTICE, file=sys.stderr)
             return check.run(args)
         if args.command == "failspec":
             return _failspec(args)
@@ -431,6 +440,7 @@ def _dispatch(args: argparse.Namespace) -> int:
                 compare=args.compare,
                 manifest_path=args.manifest,
                 include_graph=args.include_graph,
+                worktree=args.worktree,
             )
     except ChangeSafetyError as exc:
         print(f"changesafety: {exc.kind}: {safe(exc)}", file=sys.stderr)
@@ -439,8 +449,14 @@ def _dispatch(args: argparse.Namespace) -> int:
         # An uncaught traceback would exit 1, which is reserved for FAIL.
         print(f"changesafety: tool_error: {type(exc).__name__}: {safe(exc)}", file=sys.stderr)
         return ChangeSafetyError.exit_code
-    print(NOTICE, file=sys.stderr)
-    sys.stdout.write(pretty(report) if args.format == "json" else render_text(report))
+    print(WORKTREE_NOTICE if args.worktree else NOTICE, file=sys.stderr)
+    if args.format == "json":
+        from changesafety.evidence.agent import next_action
+
+        source = str(report["comparison"].get("source") or "commit")
+        sys.stdout.write(pretty({**report, "next": next_action("NO_VERDICT", source)}))
+    else:
+        sys.stdout.write(render_text(report))
     return 0
 
 

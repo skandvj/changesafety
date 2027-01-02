@@ -8,6 +8,7 @@ from typing import Any
 
 from changesafety.cli.options import approval_file, want_color
 from changesafety.errors import InputError
+from changesafety.evidence.agent import next_action, reasons
 from changesafety.evidence.canonical import pretty
 from changesafety.evidence.render import render_check, render_plan, render_run, render_text
 from changesafety.executors.registry import all_executors
@@ -27,18 +28,19 @@ def run(args: argparse.Namespace) -> int:
     repo = GitRepo(args.repo)
     base, head = repo.resolve_commit(args.base), repo.resolve_commit(args.head)
     approval = load_approval(approval_file(args.approval), args.repo)
-    trust = args.trust_head
-    if approval.trust == "attested" and not trust:
-        trust = head
-        print(f"notice: trusting head {head}", file=sys.stderr)
     store = LocalStore(
         ensure_outside(args.state_dir or default_state_dir(), args.repo, "state directory")
     )
     _progress("Analyzing the change")
     plan, analysis = make_plan(
         args.repo, base, head, approval, all_executors(),
-        compare=args.compare, manifest_path=args.manifest,
+        compare=args.compare, manifest_path=args.manifest, worktree=args.worktree,
     )  # fmt: skip
+    trust = args.trust_head
+    planned_head = plan["inputs"]["head"]
+    if approval.trust == "attested" and not trust:
+        trust = planned_head
+        print(f"notice: trusting head {planned_head}", file=sys.stderr)
     store.put_plan(plan)
     _progress("Running the planned checks")
     run_doc = verify(
@@ -62,10 +64,14 @@ def run(args: argparse.Namespace) -> int:
 
 
 def _json(report: dict[str, Any], plan: dict[str, Any], run: dict[str, Any]) -> dict[str, Any]:
+    source = str(report["comparison"].get("source") or "commit")
+    raw_selection = run.get("selection")
+    selection = raw_selection if isinstance(raw_selection, dict) else {}
     return {
         "command": "check",
         "base": report["comparison"]["base"]["commit"],
         "head": report["comparison"]["head"]["commit"],
+        "source": source,
         "plan_id": plan["plan_id"],
         "run_id": run["run_id"],
         "verdict": run.get("verdict"),
@@ -76,8 +82,11 @@ def _json(report: dict[str, Any], plan: dict[str, Any], run: dict[str, Any]) -> 
             {"id": t["task_id"], "outcome": t["outcome"], "reason": t["reason"]}
             for t in run["tasks"]
         ],
+        "reasons": reasons(run),
+        "selected_tests": list(selection.get("tests") or ()),
         "shadow": run.get("shadow"),
         "selection": run.get("selection"),
+        "next": next_action(run.get("verdict"), source),
         "report": report,
         "plan": plan,
         "run": run,

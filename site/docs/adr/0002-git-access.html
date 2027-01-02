@@ -29,6 +29,7 @@
 <h2>Start</h2>
 <a href="../index.html">Overview</a>
 <a href="../getting-started.html">Getting started</a>
+<a href="../agents.html">Agents</a>
 <a href="../test-selection.html">Test selection</a>
 <a href="../usage-recording.html">Recorded usage</a>
 <h2>Use ChangeSafety</h2>
@@ -83,6 +84,9 @@
   report does not depend on where the clone lives. Unrelated forks of the same
   root share this identity.</li>
 <li>The uncommitted-content notice goes to stderr for both output formats.</li>
+<li><code>--worktree</code> is opt-in. It snapshots the working tree into a dangling
+  commit and never moves <code>HEAD</code>. Default analysis still ignores uncommitted
+  files.</li>
 </ul>
       <nav class="pager">
 <a href="0001-scope-and-tooling.html"><span>Previous</span>Tooling and command-line conventions</a>

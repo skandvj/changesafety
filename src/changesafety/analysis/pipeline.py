@@ -152,10 +152,13 @@ def analyze(
     limits: Limits = DEFAULT_LIMITS,
     include_graph: bool = False,
     registry: AnalyzerRegistry | None = None,
+    worktree: bool = False,
+    worktree_parent: str | None = None,
 ) -> dict[str, Any]:
     return run_analysis(
         repo_path, base, head, compare=compare, manifest_path=manifest_path,
-        limits=limits, include_graph=include_graph, registry=registry,
+        limits=limits, include_graph=include_graph, registry=registry, worktree=worktree,
+        worktree_parent=worktree_parent,
     ).report  # fmt: skip
 
 
@@ -169,6 +172,8 @@ def run_analysis(
     limits: Limits = DEFAULT_LIMITS,
     include_graph: bool = False,
     registry: AnalyzerRegistry | None = None,
+    worktree: bool = False,
+    worktree_parent: str | None = None,
 ) -> Analysis:
     registry = registry or default_registry()
     validate_ref(base, limits)
@@ -179,6 +184,14 @@ def run_analysis(
 
     repo = GitRepo(repo_path, limits)
     requested_base, head_oid = repo.resolve_commit(base), repo.resolve_commit(head)
+    if worktree:
+        current = repo.resolve_commit("HEAD")
+        if head_oid != current:
+            raise InputError("--worktree can compare only against the current HEAD")
+        worktree_parent = head_oid
+        head_oid = repo.snapshot_worktree(head_oid)
+    elif worktree_parent:
+        worktree_parent = repo.resolve_commit(worktree_parent)
     base_oid = (
         repo.merge_base(requested_base, head_oid) if compare == "merge-base" else requested_base
     )
@@ -424,6 +437,8 @@ def run_analysis(
             "mode": compare,
             "requested_base": requested_base,
             "manifest_path": manifest_path,
+            "source": "worktree" if worktree_parent else "commit",
+            "worktree_parent": worktree_parent,
             "base": describe(b),
             "head": describe(h),
         },

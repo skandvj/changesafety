@@ -49,6 +49,7 @@ NAV = [
         [
             ("docs/index.html", "Overview", DOCS / "README.md"),
             ("docs/getting-started.html", "Getting started", DOCS / "getting-started.md"),
+            ("docs/agents.html", "Agents", DOCS / "agents.md"),
             ("docs/test-selection.html", "Test selection", DOCS / "test-selection.md"),
             ("docs/usage-recording.html", "Recorded usage", DOCS / "usage-recording.md"),
         ],

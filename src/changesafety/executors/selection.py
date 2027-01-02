@@ -242,6 +242,7 @@ def report(
     mode: str,
     prediction: Mapping[str, Any] | None,
     ran: str,
+    persist: bool = True,
 ) -> dict[str, Any]:
     """Attach the selection report and keep a full-suite recording."""
     out: dict[str, Any] = {
@@ -260,6 +261,9 @@ def report(
         elif not complete(res):
             out["status"] = "unavailable"
             out["detail"] = "the full suite left no complete recording"
+        return out
+    if not persist:
+        out["detail"] = "a worktree run is not saved as a recording"
         return out
     try:
         save(store, key(analysis, task), analysis.head.commit, run_id, record)

@@ -1,7 +1,7 @@
 """Read-only access to immutable Git objects.
 
 Only the plumbing commands in ALLOWED_COMMANDS can run. The working tree and
-index are never consulted.
+index are never consulted unless the caller asks for a worktree snapshot.
 """
 
 import os
@@ -17,7 +17,24 @@ from changesafety.errors import InputError, ToolError
 from changesafety.limits import DEFAULT_LIMITS, Limits
 
 ALLOWED_COMMANDS = frozenset(
-    {"config", "rev-parse", "cat-file", "merge-base", "ls-tree", "diff-tree", "rev-list"}
+    {
+        "config",
+        "rev-parse",
+        "cat-file",
+        "merge-base",
+        "ls-tree",
+        "diff-tree",
+        "rev-list",
+        "ls-files",
+        "hash-object",
+        "update-index",
+        "read-tree",
+        "write-tree",
+        "commit-tree",
+    }
+)
+_WORKTREE_COMMANDS = frozenset(
+    {"ls-files", "hash-object", "update-index", "read-tree", "write-tree", "commit-tree"}
 )
 
 _HARDENING = (
@@ -156,17 +173,35 @@ class GitRepo:
 
     # -- process handling -------------------------------------------------
 
-    def _run(self, command: str, *args: str, stdin: bytes = b"") -> tuple[int, bytes, bytes]:
+    def work_tree(self) -> Path:
+        parent = self.git_dir.parent
+        if self.git_dir.name == ".git" or (parent / ".git").exists():
+            return parent.resolve()
+        raise InputError("--worktree needs a repository with a working tree")
+
+    def _run(
+        self,
+        command: str,
+        *args: str,
+        stdin: bytes = b"",
+        extra_env: dict[str, str] | None = None,
+    ) -> tuple[int, bytes, bytes]:
         if command not in ALLOWED_COMMANDS:
             raise ToolError(f"git command not allowed: {command}")
-        argv = [self._exe, *_HARDENING, f"--git-dir={self.git_dir}", command, *args]
+        argv = [self._exe, *_HARDENING, f"--git-dir={self.git_dir}"]
+        if command in _WORKTREE_COMMANDS:
+            argv.append(f"--work-tree={self.work_tree()}")
+        argv.extend((command, *args))
+        env = clean_env()
+        if extra_env:
+            env.update(extra_env)
         try:
             proc = subprocess.Popen(
                 argv,
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
-                env=clean_env(),
+                env=env,
                 cwd=self.git_dir.parent,
                 shell=False,
             )
@@ -224,8 +259,14 @@ class GitRepo:
             raise ToolError(f"git {command} timed out")
         return code, bytes(out), bytes(err)
 
-    def _ok(self, command: str, *args: str, stdin: bytes = b"") -> bytes:
-        code, out, err = self._run(command, *args, stdin=stdin)
+    def _ok(
+        self,
+        command: str,
+        *args: str,
+        stdin: bytes = b"",
+        extra_env: dict[str, str] | None = None,
+    ) -> bytes:
+        code, out, err = self._run(command, *args, stdin=stdin, extra_env=extra_env)
         if code != 0:
             detail = err.decode("utf-8", "replace").strip()[:500]
             raise ToolError(f"git {command} failed ({code}): {detail}")
@@ -345,3 +386,90 @@ class GitRepo:
             blobs[oid] = out[start : start + wanted[oid]]
             pos = start + wanted[oid] + 1
         return blobs
+
+    def snapshot_worktree(self, parent: str) -> str:
+        """Write a dangling commit for the current worktree. HEAD is not moved."""
+        parent = self.resolve_commit(parent)
+        root = self.work_tree()
+        index = self.git_dir / f"changesafety-index-{os.getpid()}"
+        env = {
+            "GIT_INDEX_FILE": str(index),
+            "GIT_AUTHOR_NAME": "ChangeSafety",
+            "GIT_AUTHOR_EMAIL": "changesafety@invalid",
+            "GIT_COMMITTER_NAME": "ChangeSafety",
+            "GIT_COMMITTER_EMAIL": "changesafety@invalid",
+            "GIT_AUTHOR_DATE": "1970-01-01T00:00:00 +0000",
+            "GIT_COMMITTER_DATE": "1970-01-01T00:00:00 +0000",
+        }
+        try:
+            if index.exists():
+                index.unlink()
+            self._ok("read-tree", parent, extra_env=env)
+            tracked = _nul_paths(self._ok("ls-files", "-z", "-c", extra_env=env), self.limits)
+            untracked = _nul_paths(
+                self._ok("ls-files", "-z", "-o", "--exclude-standard", extra_env=env),
+                self.limits,
+            )
+            wanted = sorted(set(tracked) | set(untracked))
+            if len(wanted) > self.limits.max_tree_entries:
+                raise InputError("worktree exceeds the entry limit")
+            total = 0
+            removed: list[str] = []
+            added: list[bytes] = []
+            for path in wanted:
+                target = root / path
+                if target.is_symlink() or not target.is_file():
+                    if path in tracked and not target.exists():
+                        removed.append(path)
+                        continue
+                    raise InputError(f"cannot snapshot {path!r}: not a regular file")
+                data = target.read_bytes()
+                total += len(data)
+                if total > self.limits.max_total_source_bytes:
+                    raise InputError("worktree sources exceed the total size limit")
+                oid = self._oid(
+                    self._ok("hash-object", "-w", "--no-filters", "--stdin", stdin=data)
+                )
+                mode = "100755" if os.access(target, os.X_OK) else "100644"
+                added.append(f"{mode} {oid} 0\t{path}".encode() + b"\0")
+            if removed:
+                self._ok(
+                    "update-index",
+                    "--force-remove",
+                    "-z",
+                    "--stdin",
+                    stdin=b"".join(p.encode() + b"\0" for p in removed),
+                    extra_env=env,
+                )
+            if added:
+                self._ok(
+                    "update-index",
+                    "--add",
+                    "-z",
+                    "--index-info",
+                    stdin=b"".join(added),
+                    extra_env=env,
+                )
+            tree = self._oid(self._ok("write-tree", extra_env=env))
+            commit = self._oid(
+                self._ok(
+                    "commit-tree",
+                    tree,
+                    "-p",
+                    parent,
+                    "-m",
+                    "changesafety worktree snapshot",
+                    extra_env=env,
+                )
+            )
+            return commit
+        finally:
+            if index.exists():
+                index.unlink()
+
+
+def _nul_paths(raw: bytes, limits: Limits) -> list[str]:
+    records = raw.split(b"\0")
+    if records and records[-1] == b"":
+        records.pop()
+    return [decode_path(item, limits) for item in records]

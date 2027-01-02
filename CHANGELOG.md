@@ -6,6 +6,16 @@ Notable changes to ChangeSafety are recorded here. The format follows
 
 ## Unreleased
 
+### Added
+
+- `check --json` now includes `reasons`, `selected_tests`, `source`, and
+  `next`, so a person or coding agent can act without scraping the text
+  report. See `docs/agents.md`.
+- `--worktree` analyzes uncommitted files for a local agent loop. Default
+  `check` and CI still read committed Git objects only. A worktree pass is
+  not a CI verdict.
+- `CLAUDE.md` imports `AGENTS.md`.
+
 ### Changed
 
 - Shadow mode runs the full suite once and reads named check results from

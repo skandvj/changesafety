@@ -126,7 +126,7 @@ The [threat model](docs/threat-model.md) has the rest.
 
 | Topic | Pages |
 |---|---|
-| Start | [Getting started](docs/getting-started.md), [Test selection](docs/test-selection.md) |
+| Start | [Getting started](docs/getting-started.md), [Agents](docs/agents.md), [Test selection](docs/test-selection.md) |
 | Use | [Manifest](docs/reference.md), [Approval and results](docs/contracts.md), [Logs and CI](docs/observability.md) |
 | Design | [Architecture](docs/architecture.md), [Dependency graph](docs/graph-semantics.md), [Decision records](docs/adr/) |
 | Security | [Threat model](docs/threat-model.md), [Security policy](SECURITY.md) |
