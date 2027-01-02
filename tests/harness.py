@@ -13,6 +13,8 @@ from tests.helpers import dump
 class FakeExecutor(PytestExecutor):
     """Reuses pytest's static rules and returns scripted outcomes."""
 
+    reuse_covered_checks = False
+
     def __init__(self, script=None):
         self.script = script or {}
         self.calls = []

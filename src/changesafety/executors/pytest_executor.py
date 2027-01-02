@@ -129,7 +129,11 @@ def normalize(
         return done(
             Outcome.UNSUPPORTED, f"{len(blocked)} tests not run to a pass ({blocked[0].outcome})"
         )
+    if not ordered:
+        return done(Outcome.UNSUPPORTED, "no test passed")
     if not any(c.outcome == "passed" for c in ordered):
+        if all(c.id in allowed_skips for c in ordered):
+            return done(Outcome.SUCCESS, "all collected tests were allowed skips")
         return done(Outcome.UNSUPPORTED, "no test passed")
     return done(Outcome.SUCCESS, "all collected tests passed")
 
@@ -155,7 +159,8 @@ def _sources(workdir: Path, roots: tuple[str, ...]) -> dict[str, list[str]]:
 
 class PytestExecutor:
     name = "pytest"
-    version = f"pytest-{PINNED_PYTEST}/adapter-3"
+    version = f"pytest-{PINNED_PYTEST}/adapter-4"
+    reuse_covered_checks = True
 
     def validate(self, args: tuple[str, ...], environment: Mapping[str, str]) -> str | None:
         targets = 0

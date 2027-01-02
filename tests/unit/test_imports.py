@@ -165,3 +165,15 @@ def test_module_directory_clash(clash):
 def test_repo_root_as_source_root():
     s = snapshot({"a.py": "import b", "b.py": ""}, manifest({"app": ["**"]}, python_roots=["."]))
     assert edges(s, "a.py") == {"b.py"}
+
+
+def test_sibling_import_in_the_same_directory():
+    files = {
+        "src/pkg/boot/sel_core.py": "",
+        "src/pkg/boot/sel_plugin.py": "import sel_core\nfrom sel_core import boot\n",
+        "src/pkg/other.py": "import sel_core\n",
+    }
+    s = snapshot(files)
+    assert edges(s, "src/pkg/boot/sel_plugin.py") == {"src/pkg/boot/sel_core.py"}
+    assert [g.kind for g in s.gaps] == ["unresolved_import"]
+    assert s.gaps[0].path == "src/pkg/other.py"

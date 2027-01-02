@@ -6,6 +6,11 @@ Notable changes to ChangeSafety are recorded here. The format follows
 
 ## Unreleased
 
+### Changed
+
+- Shadow mode runs the full suite once and reads named check results from
+  that run. `check` prints progress while the suite is running.
+
 ### Added
 
 - Per-test selection for local `check` and `verify`. The default is shadow:

@@ -91,7 +91,7 @@ def static_links(
             by_name.setdefault(q[0], p)
 
     gaps: set[Gap] = set()
-    resolver = _Resolver(_build_table(located, gaps), manifest.external_imports)
+    resolver = _Resolver(_build_table(located, gaps), manifest.external_imports, located)
     deps: dict[str, set[str]] = defaultdict(set)
     known = set()
     for p, name, is_pkg in [(p, n, k) for p, _, n, k in located] + [

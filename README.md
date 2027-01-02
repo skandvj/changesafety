@@ -87,7 +87,7 @@ Two settings. Both start in shadow.
 
 | Setting | Default · shadow | Optional · selected |
 |---|---|---|
-| Checks | Change checks, then the full suite | Change checks only |
+| Checks | Full suite once. The report names the checks for the change | Change checks only |
 | Tests | Every test. The report names the choice | Chosen tests. No recording runs every test |
 
 Selected can cut CI time. Use it only after reports show no missed failures.

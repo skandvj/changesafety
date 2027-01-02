@@ -97,7 +97,7 @@ The report names two settings. Both start on the safe default.
 
 | Setting | Default | What it controls |
 |---|---|---|
-| `mode` | `shadow` | Which checks run. Shadow runs the checks for this change, then the full suite. |
+| `mode` | `shadow` | Which checks the change needs. Shadow runs the full suite once and reads those check results from it. |
 | `test_selection` | `shadow` | Which tests the full suite runs. Shadow runs every test and reports the choice. |
 
 `selected` is opt-in for either setting. See [test selection](test-selection.md).

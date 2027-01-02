@@ -117,7 +117,12 @@ def _build_table(
 
 
 class _Resolver:
-    def __init__(self, table: dict[str, _Entry], externals: tuple[str, ...]) -> None:
+    def __init__(
+        self,
+        table: dict[str, _Entry],
+        externals: tuple[str, ...],
+        located: Iterable[tuple[str, str, str, bool]] = (),
+    ) -> None:
         self.table = table
         self.externals = externals
         self.children: dict[str, list[str]] = defaultdict(list)
@@ -125,6 +130,12 @@ class _Resolver:
             parent, _, _ = name.rpartition(".")
             if parent:
                 self.children[parent].append(name)
+        # Script and plugin directories are often placed on sys.path, so
+        # `import sel_core` can mean the sibling file rather than a package.
+        self.siblings: dict[str, dict[str, str]] = defaultdict(dict)
+        for path, _root, name, _is_pkg in located:
+            directory = path.rsplit("/", 1)[0] if "/" in path else ""
+            self.siblings[directory][name.rsplit(".", 1)[-1]] = name
         self.edges: set[Edge] = set()
         self.external: set[ExternalImport] = set()
         self.gaps: set[Gap] = set()
@@ -175,6 +186,10 @@ class _Resolver:
                 base = package[: len(package) - imp.level + 1]
                 target = ".".join(base + ([imp.module] if imp.module else []))
 
+        if not imp.level and target.split(".")[0] not in self.table:
+            sibling = self._sibling(src, target)
+            if sibling is not None:
+                target = sibling
         if target.split(".")[0] not in self.table:
             self._external(src, imp, target)
             return
@@ -215,6 +230,14 @@ class _Resolver:
                     src, imp, "unresolved_import",
                     f"{stmt}: namespace package {target!r} has no submodule {item!r}",
                 )  # fmt: skip
+
+    def _sibling(self, src: str, target: str) -> str | None:
+        directory = src.rsplit("/", 1)[0] if "/" in src else ""
+        top, _, rest = target.partition(".")
+        name = self.siblings.get(directory, {}).get(top)
+        if name is None:
+            return None
+        return f"{name}.{rest}" if rest else name
 
     def _external(self, src: str, imp: RawImport, target: str) -> None:
         origin = self._origin(target)
@@ -269,7 +292,7 @@ def build_snapshot(
             located.append((entry.path, root, *q))
 
     table = _build_table(located, gaps)
-    resolver = _Resolver(table, manifest.external_imports)
+    resolver = _Resolver(table, manifest.external_imports, located)
     nodes: list[ModuleNode] = []
     for path, _, name, is_pkg in located + [(p, "", "", False) for p in unimportable]:
         entry = tree[path]

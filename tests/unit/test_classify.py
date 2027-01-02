@@ -26,6 +26,7 @@ M = parse_manifest(dump(manifest()).encode())
         ("chart/Chart.yaml", "infra", "yaml"),
         ("x_test.go", "test", "go"),
         ("LICENSE", "documentation", None),
+        ("site/docs/index.html", "documentation", None),
         ("blob", "unknown", None),
     ],
 )
