@@ -29,6 +29,12 @@ MARK_SVG = (
     'stroke-width="1.5"/>'
     "</svg>"
 )
+# Static HTML on Vercel. The npm package is for framework apps.
+ANALYTICS = """  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+  </script>
+  <script defer src="/_vercel/insights/script.js"></script>
+"""
 GITHUB_SVG = (
     '<svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">'
     '<path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 '
@@ -402,7 +408,7 @@ def page(
   {body}
   <script src="assets/site.js"></script>
   <script src="assets/motion.js"></script>
-</body>
+{ANALYTICS}</body>
 </html>
 """
     extra = pager(path, pages or [])
@@ -441,7 +447,7 @@ def page(
   </div>
   {docs_footer(prefix)}
   <script src="{prefix}assets/site.js"></script>
-</body>
+{ANALYTICS}</body>
 </html>
 """
 
