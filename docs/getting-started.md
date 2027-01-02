@@ -1,6 +1,6 @@
 # Getting started
 
-This page gets you from a clone to a first verdict.
+This page gets you from install to a first verdict.
 
 ```mermaid
 flowchart LR
@@ -9,23 +9,29 @@ flowchart LR
   C --> V[Read the verdict]
 ```
 
-ChangeSafety needs [Python 3.13](https://docs.python.org/3.13/), [Git](https://git-scm.com/doc) 2.45 or newer, and macOS or Linux. It is
-installed from source. It is not on PyPI yet.
+ChangeSafety needs [Python 3.13](https://docs.python.org/3.13/), [Git](https://git-scm.com/doc) 2.45 or newer, and macOS or Linux. Install it
+from [PyPI](https://pypi.org/project/changesafety/). Automatic analysis is
+Python. Other files need declared dependencies. Checks are pytest.
 
 ## 1. Install
 
 ```sh
-git clone https://github.com/skandvj/changesafety.git
-cd changesafety
 python3.13 -m venv .venv
 . .venv/bin/activate
-pip install -r requirements-dev.lock
-pip install --no-build-isolation --no-deps -e .
+python -m pip install changesafety
 ```
+
+Source install is for contributors. Clone the repository and follow
+[CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## 2. Run the built-in example
 
+The example scripts are in the repository, not in the wheel. Keep the same
+virtual environment active.
+
 ```sh
+git clone https://github.com/skandvj/changesafety.git
+cd changesafety
 python examples/quickstart.py
 ```
 

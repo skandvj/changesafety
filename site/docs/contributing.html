@@ -65,8 +65,14 @@ the <a href="https://github.com/skandvj/changesafety/blob/main/CODE_OF_CONDUCT.m
   can agree on the approach.</li>
 </ul>
 <h2 id="set-up"><span class="hnum">2</span> Set up</h2>
-<p>Follow the <a href="getting-started.html#setup">setup steps</a>. Some tests need extra tools and are
-skipped without them:</p>
+<p>Clone this repository and install from source:</p>
+<div class="term-static"><div class="term-bar"><span></span><span></span><span></span><em>git clone</em></div><pre class="term-body"><span class="prompt">$</span> <span class="cmd">git clone https://github.com/skandvj/changesafety.git</span>
+<span class="prompt">$</span> <span class="cmd">cd changesafety</span>
+<span class="prompt">$</span> <span class="cmd">python3.13 -m venv .venv</span>
+<span class="prompt">$</span> <span class="cmd">. .venv/bin/activate</span>
+<span class="prompt">$</span> <span class="cmd">pip install -r requirements-dev.lock</span>
+<span class="prompt">$</span> <span class="cmd">pip install --no-build-isolation --no-deps -e .</span></pre></div>
+<p>Some tests need extra tools and are skipped without them:</p>
 <table>
 <thead>
 <tr>

@@ -53,19 +53,23 @@
 </div></aside>
     <main class="article" id="content">
       <h1 id="getting-started">Getting started</h1>
-<p>This page gets you from a clone to a first verdict.</p>
+<p>This page gets you from install to a first verdict.</p>
 <figure class="diag"><svg class="diag-svg" viewBox="0 0 771 86" width="771" height="86" role="img" aria-label="Diagram"><defs><marker id="d2-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0.6 L8 4 L0 7.4 Z" class="diag-arrow"/></marker></defs><g transform="translate(8.0 8.0)"><path class="diag-edge" d="M130.0 35.0 H159.0 V35.0 H188.0" marker-end="url(#d2-arrow)"/><path class="diag-edge" d="M323.0 35.0 H352.0 V35.0 H381.0" marker-end="url(#d2-arrow)"/><path class="diag-edge" d="M537.0 35.0 H566.0 V35.0 H595.0" marker-end="url(#d2-arrow)"/><g class="diag-node box"><rect x="18.0" y="18.0" width="112.0" height="34.0"/><text x="74.0" y="39.0">Install</text></g><g class="diag-node box"><rect x="188.0" y="18.0" width="135.0" height="34.0"/><text x="255.5" y="39.0">Run the example</text></g><g class="diag-node box"><rect x="381.0" y="18.0" width="156.0" height="34.0"/><text x="459.0" y="39.0">Check a repository</text></g><g class="diag-node box"><rect x="595.0" y="18.0" width="142.0" height="34.0"/><text x="666.0" y="39.0">Read the verdict</text></g></g></svg></figure>
-<p>ChangeSafety needs <a href="https://docs.python.org/3.13/">Python 3.13</a>, <a href="https://git-scm.com/doc">Git</a> 2.45 or newer, and macOS or Linux. It is
-installed from source. It is not on PyPI yet.</p>
+<p>ChangeSafety needs <a href="https://docs.python.org/3.13/">Python 3.13</a>, <a href="https://git-scm.com/doc">Git</a> 2.45 or newer, and macOS or Linux. Install it
+from <a href="https://pypi.org/project/changesafety/">PyPI</a>. Automatic analysis is
+Python. Other files need declared dependencies. Checks are pytest.</p>
 <h2 id="1-install">1. Install</h2>
+<div class="term-static"><div class="term-bar"><span></span><span></span><span></span><em>python3.13 -m venv .venv</em></div><pre class="term-body"><span class="prompt">$</span> <span class="cmd">python3.13 -m venv .venv</span>
+<span class="prompt">$</span> <span class="cmd">. .venv/bin/activate</span>
+<span class="prompt">$</span> <span class="cmd">python -m pip install changesafety</span></pre></div>
+<p>Source install is for contributors. Clone the repository and follow
+<a href="contributing.html">CONTRIBUTING.md</a>.</p>
+<h2 id="2-run-the-built-in-example">2. Run the built-in example</h2>
+<p>The example scripts are in the repository, not in the wheel. Keep the same
+virtual environment active.</p>
 <div class="term-static"><div class="term-bar"><span></span><span></span><span></span><em>git clone</em></div><pre class="term-body"><span class="prompt">$</span> <span class="cmd">git clone https://github.com/skandvj/changesafety.git</span>
 <span class="prompt">$</span> <span class="cmd">cd changesafety</span>
-<span class="prompt">$</span> <span class="cmd">python3.13 -m venv .venv</span>
-<span class="prompt">$</span> <span class="cmd">. .venv/bin/activate</span>
-<span class="prompt">$</span> <span class="cmd">pip install -r requirements-dev.lock</span>
-<span class="prompt">$</span> <span class="cmd">pip install --no-build-isolation --no-deps -e .</span></pre></div>
-<h2 id="2-run-the-built-in-example">2. Run the built-in example</h2>
-<div class="term-static"><div class="term-bar"><span></span><span></span><span></span><em>python examples/quickstart.py</em></div><pre class="term-body"><span class="prompt">$</span> <span class="cmd">python examples/quickstart.py</span></pre></div>
+<span class="prompt">$</span> <span class="cmd">python examples/quickstart.py</span></pre></div>
 <p>This creates a throwaway repository, analyzes one change, writes an approval
 file, runs the checks, and prints the verdict. It takes a few seconds.</p>
 <p>To see a passing run and a failing run:</p>

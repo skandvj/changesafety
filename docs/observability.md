@@ -55,8 +55,8 @@ the attempt that died and the retry that replaced it.
 
 ## Turning telemetry on
 
-The setup in the README already installs the needed packages. Otherwise
-install the extra with `pip install -e '.[server,telemetry]'`.
+A contributor source install already includes these packages. A PyPI install
+needs the extras: `pip install 'changesafety[server,telemetry]'`.
 
 Pass `--telemetry TARGET` to `analyze`, `plan`, `verify`, `serve`, `worker`,
 or `remote-worker`, or set `CHANGESAFETY_TELEMETRY`. Enable it on the

@@ -110,8 +110,8 @@ verdict, or is 2 while the run is unfinished.</p>
 <p>This runs the remote worker demo and prints a timeline of the run, including
 the attempt that died and the retry that replaced it.</p>
 <h2 id="turning-telemetry-on"><span class="hnum">3</span> Turning telemetry on</h2>
-<p>The setup in the README already installs the needed packages. Otherwise
-install the extra with <code>pip install -e '.[server,telemetry]'</code>.</p>
+<p>A contributor source install already includes these packages. A PyPI install
+needs the extras: <code>pip install 'changesafety[server,telemetry]'</code>.</p>
 <p>Pass <code>--telemetry TARGET</code> to <code>analyze</code>, <code>plan</code>, <code>verify</code>, <code>serve</code>, <code>worker</code>,
 or <code>remote-worker</code>, or set <code>CHANGESAFETY_TELEMETRY</code>. Enable it on the
 coordinator and on every worker.</p>
