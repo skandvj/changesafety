@@ -14,8 +14,18 @@ the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Set up
 
-Follow the [setup steps](README.md#setup). Some tests need extra tools and are
-skipped without them:
+Clone this repository and install from source:
+
+```sh
+git clone https://github.com/skandvj/changesafety.git
+cd changesafety
+python3.13 -m venv .venv
+. .venv/bin/activate
+pip install -r requirements-dev.lock
+pip install --no-build-isolation --no-deps -e .
+```
+
+Some tests need extra tools and are skipped without them:
 
 | Tests | Need |
 |---|---|

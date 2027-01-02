@@ -21,21 +21,27 @@ This is early software (0.x). Formats and commands may change between versions.
 
 ## Setup
 
-Requires Python 3.13, Git 2.45 or newer, and macOS or Linux. ChangeSafety is
-installed from source and is not published on PyPI.
+Requires Python 3.13, Git 2.45 or newer, and macOS or Linux. The package is
+on [PyPI](https://pypi.org/project/changesafety/).
+
+```sh
+python3.13 -m venv .venv
+. .venv/bin/activate
+python -m pip install changesafety
+```
+
+Automatic analysis is Python. Other files need declared dependencies. Checks
+are pytest. Source install remains available for contributors; see
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Quick start
+
+The built-in example lives in this repository. Keep the same virtual
+environment active:
 
 ```sh
 git clone https://github.com/skandvj/changesafety.git
 cd changesafety
-python3.13 -m venv .venv
-. .venv/bin/activate
-pip install -r requirements-dev.lock
-pip install --no-build-isolation --no-deps -e .
-```
-
-## Quick start
-
-```sh
 python examples/quickstart.py
 ```
 

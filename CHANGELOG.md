@@ -9,7 +9,9 @@ Notable changes to ChangeSafety are recorded here. The format follows
 ### Changed
 
 - The package metadata no longer marks ChangeSafety as private. The first
-  PyPI upload will be 0.7.1.
+  PyPI upload is 0.7.1.
+- Install instructions use `pip install changesafety`. Source install remains
+  available for contributors.
 
 ## 0.7.0 - 2027-01-01
 

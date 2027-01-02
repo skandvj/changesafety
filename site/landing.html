@@ -32,8 +32,8 @@
       <h1>when code changes, run what it needs</h1>
       <p class="lede">ChangeSafety maps the impact, chooses the tests the change needs, and returns a verdict.</p>
       <div class="install">
-        <code>git clone https://github.com/skandvj/changesafety.git</code>
-        <button class="ghost" type="button" data-copy="git clone https://github.com/skandvj/changesafety.git">Copy</button>
+        <code>pip install changesafety</code>
+        <button class="ghost" type="button" data-copy="pip install changesafety">Copy</button>
       </div>
       <p class="hero-links">
         <a href="#start">Get started</a>
@@ -401,9 +401,7 @@
         <div class="term-static">
           <div class="term-bar"><span></span><span></span><span></span><em>github actions</em></div>
           <pre class="term-body"><span class="comment"># actions/checkout needs fetch-depth: 0 for HEAD~1</span>
-<span class="prompt">$</span> <span class="cmd">git clone https://github.com/skandvj/changesafety.git /tmp/changesafety</span>
-<span class="prompt">$</span> <span class="cmd">python -m pip install -r /tmp/changesafety/requirements-dev.lock</span>
-<span class="prompt">$</span> <span class="cmd">python -m pip install --no-build-isolation --no-deps /tmp/changesafety</span>
+<span class="prompt">$</span> <span class="cmd">python -m pip install changesafety</span>
 <span class="prompt">$</span> <span class="cmd">changesafety check --approval "$CHANGESAFETY_APPROVAL"</span></pre>
         </div>
         <p class="hero-links">
@@ -416,7 +414,7 @@
     <section class="home-section split" id="start">
       <h2>Get started</h2>
       <div>
-        <p class="lede">From source. <a href="https://docs.python.org/3.13/" rel="noopener noreferrer">Python 3.13</a>, <a href="https://git-scm.com/doc" rel="noopener noreferrer">Git 2.45</a>, macOS or Linux.</p>
+        <p class="lede"><a href="https://pypi.org/project/changesafety/" rel="noopener noreferrer">PyPI</a>. <a href="https://docs.python.org/3.13/" rel="noopener noreferrer">Python 3.13</a>, <a href="https://git-scm.com/doc" rel="noopener noreferrer">Git 2.45</a>, macOS or Linux. Analysis is Python; other files need declared dependencies.</p>
         <ol class="start-steps">
           <li>
             <span>01</span>
@@ -424,12 +422,9 @@
               <h3>Install</h3>
               <div class="term-static">
                 <div class="term-bar"><span></span><span></span><span></span><em>install</em></div>
-                <pre class="term-body"><span class="prompt">$</span> <span class="cmd">git clone https://github.com/skandvj/changesafety.git</span>
-<span class="prompt">$</span> <span class="cmd">cd changesafety</span>
-<span class="prompt">$</span> <span class="cmd">python3.13 -m venv .venv</span>
+                <pre class="term-body"><span class="prompt">$</span> <span class="cmd">python3.13 -m venv .venv</span>
 <span class="prompt">$</span> <span class="cmd">. .venv/bin/activate</span>
-<span class="prompt">$</span> <span class="cmd">pip install -r requirements-dev.lock</span>
-<span class="prompt">$</span> <span class="cmd">pip install --no-build-isolation --no-deps -e .</span></pre>
+<span class="prompt">$</span> <span class="cmd">python -m pip install changesafety</span></pre>
               </div>
             </div>
           </li>
@@ -437,10 +432,12 @@
             <span>02</span>
             <div>
               <h3>Run the example</h3>
-              <p>Throwaway repository. Prints a verdict.</p>
+              <p>The example is in the repository. Throwaway project. Prints a verdict.</p>
               <div class="term-static">
                 <div class="term-bar"><span></span><span></span><span></span><em>quickstart</em></div>
-                <pre class="term-body"><span class="prompt">$</span> <span class="cmd">python examples/quickstart.py</span></pre>
+                <pre class="term-body"><span class="prompt">$</span> <span class="cmd">git clone https://github.com/skandvj/changesafety.git</span>
+<span class="prompt">$</span> <span class="cmd">cd changesafety</span>
+<span class="prompt">$</span> <span class="cmd">python examples/quickstart.py</span></pre>
               </div>
             </div>
           </li>
