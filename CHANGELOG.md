@@ -6,6 +6,8 @@ Notable changes to ChangeSafety are recorded here. The format follows
 
 ## Unreleased
 
+## 0.7.0 - 2027-01-01
+
 ### Added
 
 - `check --json` now includes `reasons`, `selected_tests`, `source`, and
