@@ -21,6 +21,7 @@ ignored_docs:
   - CONTRIBUTING.md
   - SECURITY.md
   - AGENTS.md
+  - CLAUDE.md
   - docs/**
   - site/**
 no_checks:

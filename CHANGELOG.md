@@ -20,6 +20,8 @@ Notable changes to ChangeSafety are recorded here. The format follows
 
 - Shadow mode runs the full suite once and reads named check results from
   that run. `check` prints progress while the suite is running.
+- This repository treats `CLAUDE.md` as approved documentation, so adding
+  that file later is not an unowned-path gap.
 
 ### Added
 
